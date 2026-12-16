@@ -1,0 +1,1099 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101a30">
+  <link rel="icon" href="data:,">
+  <title>Diária — Controle de equipe</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #18243a;
+      --muted: #78849a;
+      --line: #e8ecf3;
+      --paper: #fff;
+      --canvas: #f5f7fb;
+      --nav: #111b31;
+      --nav-muted: #9aa8bf;
+      --blue: #4263eb;
+      --blue-soft: #edf1ff;
+      --green: #159570;
+      --green-soft: #eaf8f2;
+      --amber: #bc7915;
+      --amber-soft: #fff5e5;
+      --red: #d24c4c;
+      --shadow: 0 12px 34px rgba(27, 44, 80, .055);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; background: var(--canvas); color: var(--ink); }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .app { min-height: 100vh; }
+    .sidebar {
+      background: var(--nav);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      inset: 0 auto 0 0;
+      padding: 25px 16px 18px;
+      position: fixed;
+      width: 248px;
+      z-index: 5;
+    }
+    .brand { align-items: center; display: flex; gap: 12px; padding: 0 10px 32px; }
+    .brand-mark {
+      align-items: center; background: linear-gradient(140deg, #6982ff, #4160e9);
+      border-radius: 12px; box-shadow: 0 7px 17px #4263eb55; display: flex;
+      height: 39px; justify-content: center; width: 39px;
+    }
+    .brand-mark svg { height: 21px; width: 21px; }
+    .brand-name { font-size: 15px; font-weight: 750; letter-spacing: -.3px; }
+    .brand-sub { color: #9aa8bf; font-size: 10px; letter-spacing: 1.15px; margin-top: 3px; text-transform: uppercase; }
+    .nav-label { color: #687894; font-size: 10px; font-weight: 750; letter-spacing: 1.3px; padding: 5px 12px 11px; text-transform: uppercase; }
+    .nav-list { display: grid; gap: 5px; }
+    .nav-item {
+      align-items: center; background: transparent; border: 0; border-radius: 9px;
+      color: var(--nav-muted); display: flex; gap: 12px; min-height: 43px;
+      padding: 0 12px; text-align: left; transition: background .16s, color .16s; width: 100%;
+    }
+    .nav-item:hover { background: #ffffff0b; color: #fff; }
+    .nav-item.active { background: #35476b; color: #fff; }
+    .nav-item svg { flex: 0 0 18px; height: 18px; width: 18px; }
+    .nav-item span { font-size: 13px; font-weight: 590; }
+    .sidebar-bottom { margin-top: auto; }
+    .local-note {
+      background: #ffffff0b; border: 1px solid #ffffff12; border-radius: 11px;
+      color: #b7c3d6; font-size: 11px; line-height: 1.55; padding: 12px;
+    }
+    .local-note strong { color: #fff; display: block; font-size: 11px; margin-bottom: 4px; }
+    .sidebar-foot { color: #66748c; font-size: 10px; padding: 15px 9px 0; }
+    .main { margin-left: 248px; min-height: 100vh; }
+    .topbar {
+      align-items: center; background: #ffffffeb; border-bottom: 1px solid var(--line);
+      display: flex; height: 74px; justify-content: space-between; padding: 0 36px;
+      position: sticky; top: 0; z-index: 3; backdrop-filter: blur(12px);
+    }
+    .top-left { align-items: center; display: flex; gap: 14px; }
+    .mobile-brand { display: none; }
+    .breadcrumb { color: var(--muted); font-size: 12px; }
+    .top-right { align-items: center; display: flex; gap: 13px; }
+    .today { color: var(--muted); font-size: 12px; }
+    .avatar { align-items: center; background: #e9edff; border-radius: 50%; color: #3e56c0; display: flex; font-size: 12px; font-weight: 750; height: 34px; justify-content: center; width: 34px; }
+    .content { margin: 0 auto; max-width: 1440px; padding: 33px 36px 55px; }
+    .page-heading { align-items: flex-start; display: flex; justify-content: space-between; margin-bottom: 25px; }
+    .eyebrow { color: var(--blue); font-size: 10px; font-weight: 750; letter-spacing: 1.25px; margin-bottom: 7px; text-transform: uppercase; }
+    h1 { font-size: clamp(24px, 3vw, 29px); letter-spacing: -1px; line-height: 1.2; margin: 0; }
+    .subtitle { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+    .actions { display: flex; flex-wrap: wrap; gap: 9px; justify-content: flex-end; }
+    .btn {
+      align-items: center; border: 1px solid transparent; border-radius: 8px;
+      display: inline-flex; font-size: 12px; font-weight: 650; gap: 8px;
+      justify-content: center; min-height: 38px; padding: 0 14px; transition: .15s;
+    }
+    .btn-primary { background: var(--blue); box-shadow: 0 5px 12px #4263eb2c; color: #fff; }
+    .btn-primary:hover { background: #3453d8; transform: translateY(-1px); }
+    .btn-light { background: #fff; border-color: var(--line); color: #4a5870; }
+    .btn-light:hover { background: #f8f9fc; border-color: #cfd7e5; }
+    .btn svg { height: 15px; width: 15px; }
+    .stats { display: grid; gap: 15px; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 20px; }
+    .stat-card, .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+    .stat-card { min-height: 130px; padding: 17px 18px; }
+    .stat-top { align-items: center; color: var(--muted); display: flex; font-size: 11px; font-weight: 600; justify-content: space-between; }
+    .stat-icon { align-items: center; border-radius: 8px; display: flex; height: 31px; justify-content: center; width: 31px; }
+    .stat-icon svg { height: 16px; width: 16px; }
+    .icon-blue { background: var(--blue-soft); color: var(--blue); }
+    .icon-green { background: var(--green-soft); color: var(--green); }
+    .icon-amber { background: var(--amber-soft); color: var(--amber); }
+    .icon-slate { background: #eef1f6; color: #596a84; }
+    .stat-value { font-size: 25px; font-weight: 740; letter-spacing: -.8px; margin-top: 11px; }
+    .stat-foot { color: #a0a9b8; font-size: 10px; margin-top: 3px; }
+    .dashboard-grid { display: grid; gap: 17px; grid-template-columns: minmax(0, 1.55fr) minmax(290px, .9fr); }
+    .panel { min-width: 0; overflow: hidden; }
+    .panel-head { align-items: center; border-bottom: 1px solid #edf0f5; display: flex; justify-content: space-between; min-height: 63px; padding: 0 19px; }
+    .panel-title { font-size: 13px; font-weight: 720; letter-spacing: -.1px; }
+    .panel-subtitle { color: var(--muted); font-size: 10px; margin-top: 4px; }
+    .text-button { background: none; border: 0; color: var(--blue); font-size: 11px; font-weight: 680; padding: 6px; }
+    .text-button:hover { text-decoration: underline; }
+    .table-wrap { overflow-x: auto; }
+    table { border-collapse: collapse; min-width: 570px; width: 100%; }
+    th { background: #fbfcfe; color: #8893a6; font-size: 9px; font-weight: 700; letter-spacing: .55px; padding: 11px 16px; text-align: left; text-transform: uppercase; white-space: nowrap; }
+    td { border-top: 1px solid #f0f2f6; color: #46546b; font-size: 11px; padding: 11px 16px; white-space: nowrap; }
+    .person-cell { align-items: center; display: flex; gap: 9px; }
+    .person-avatar { align-items: center; background: #eef1ff; border-radius: 50%; color: #4b5fc0; display: flex; flex: 0 0 28px; font-size: 9px; font-weight: 750; height: 28px; justify-content: center; width: 28px; }
+    .person-name { color: #28364d; font-size: 11px; font-weight: 650; }
+    .pill { border-radius: 99px; display: inline-flex; font-size: 9px; font-weight: 680; padding: 4px 8px; }
+    .pill-green { background: var(--green-soft); color: #188466; }
+    .pill-blue { background: var(--blue-soft); color: #485dd1; }
+    .pill-amber { background: var(--amber-soft); color: #ae751e; }
+    .money { font-variant-numeric: tabular-nums; font-weight: 680; }
+    .activity-list { display: grid; }
+    .activity-item { align-items: flex-start; border-bottom: 1px solid #f0f2f6; display: flex; gap: 11px; padding: 14px 18px; }
+    .activity-item:last-child { border-bottom: 0; }
+    .activity-dot { background: #e8edff; border-radius: 50%; flex: 0 0 29px; height: 29px; position: relative; }
+    .activity-dot::after { border: 1.5px solid var(--blue); border-radius: 50%; content: ""; height: 9px; left: 9px; position: absolute; top: 9px; width: 9px; }
+    .activity-dot.advance { background: #fff4e2; }
+    .activity-dot.advance::after { border-color: #cc8a2d; }
+    .activity-copy { flex: 1; min-width: 0; }
+    .activity-title { color: #3c4a60; font-size: 10px; line-height: 1.45; }
+    .activity-title strong { color: #26344b; }
+    .activity-date { color: #9aa4b3; font-size: 9px; margin-top: 4px; }
+    .activity-amount { color: #4b5a70; font-size: 10px; font-weight: 700; white-space: nowrap; }
+    .content-panel { margin-top: 17px; }
+    .filter-bar { align-items: end; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 11px; padding: 16px 19px; }
+    .field { display: grid; gap: 6px; min-width: 0; }
+    .field label { color: #738098; font-size: 10px; font-weight: 650; }
+    .field input, .field select, .field textarea {
+      background: #fff; border: 1px solid #dfe4ed; border-radius: 7px; color: #26344b;
+      min-height: 37px; outline: none; padding: 0 10px; width: 100%;
+    }
+    .field textarea { min-height: 72px; padding: 9px 10px; resize: vertical; }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: #8799f2; box-shadow: 0 0 0 3px #4263eb14; }
+    .field input::placeholder { color: #aeb6c4; }
+    .employee-picker { position: relative; }
+    .employee-suggestions {
+      background: #fff; border: 1px solid var(--line); border-radius: 8px;
+      box-shadow: 0 12px 28px rgba(27, 44, 80, .14); left: 0; max-height: 220px;
+      overflow-y: auto; padding: 4px; position: absolute; right: 0; top: calc(100% + 5px);
+      z-index: 12;
+    }
+    .employee-suggestions[hidden] { display: none; }
+    .employee-suggestion {
+      background: transparent; border: 0; border-radius: 5px; color: #334159;
+      display: block; font-size: 11px; padding: 9px 10px; text-align: left; width: 100%;
+    }
+    .employee-suggestion:hover, .employee-suggestion:focus { background: var(--blue-soft); outline: none; }
+    .employee-suggestion-empty { color: var(--muted); font-size: 11px; padding: 10px; }
+    .field-hint { color: #8994a7; font-size: 10px; line-height: 1.4; }
+    .modal-foot .btn:disabled { cursor: not-allowed; opacity: .48; }
+    .filter-bar .field { min-width: 145px; }
+    .search-field { flex: 1; min-width: 190px !important; }
+    .table-footer { align-items: center; color: #8d98aa; display: flex; font-size: 10px; justify-content: space-between; padding: 12px 18px; }
+    .weekly-footer { flex-wrap: wrap; gap: 8px 14px; }
+    .empty { color: #8b96a8; font-size: 12px; padding: 38px 20px; text-align: center; }
+    .empty strong { color: #44536b; display: block; font-size: 13px; margin-bottom: 5px; }
+    .date-summary { align-items: center; background: #f6f8ff; border: 1px solid #e8ecff; border-radius: 9px; color: #58667d; display: flex; flex: 1 1 100%; font-size: 11px; justify-content: space-between; margin-top: 3px; padding: 11px 13px; }
+    .date-summary strong { color: #344aaf; font-size: 12px; }
+    .modal-backdrop { align-items: center; background: #101a306b; display: flex; inset: 0; justify-content: center; padding: 16px; position: fixed; z-index: 10; }
+    .modal { background: #fff; border-radius: 13px; box-shadow: 0 24px 80px #101a3040; max-height: min(90vh, 760px); max-width: 480px; overflow-y: auto; width: 100%; }
+    .modal-head { align-items: flex-start; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; padding: 19px 21px 16px; }
+    .modal-title { font-size: 16px; font-weight: 740; }
+    .modal-description { color: var(--muted); font-size: 11px; margin-top: 4px; }
+    .close-button { background: none; border: 0; color: #8893a6; font-size: 22px; line-height: 1; padding: 0 2px; }
+    .modal-body { display: grid; gap: 14px; padding: 19px 21px; }
+    .modal-body.two-col { grid-template-columns: 1fr 1fr; }
+    .modal-body .full { grid-column: 1 / -1; }
+    .modal-foot { border-top: 1px solid var(--line); display: flex; gap: 8px; justify-content: flex-end; padding: 14px 21px; }
+    .toast { background: #18243a; border-radius: 9px; bottom: 20px; box-shadow: var(--shadow); color: #fff; font-size: 12px; left: 50%; padding: 11px 16px; position: fixed; transform: translate(-50%, 12px); transition: .2s; z-index: 20; opacity: 0; pointer-events: none; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .danger-link { background: none; border: 0; color: var(--red); font-size: 10px; font-weight: 650; padding: 4px 0; }
+    .report-totals { display: grid; gap: 10px; grid-template-columns: repeat(3, 1fr); margin: 16px 19px 0; }
+    .report-total { background: #f8f9fc; border-radius: 8px; padding: 11px 12px; }
+    .report-total span { color: #8190a4; display: block; font-size: 9px; }
+    .report-total strong { color: #34435b; display: block; font-size: 14px; margin-top: 4px; }
+    .report-total.net strong { color: #168565; }
+    .mobile-nav { display: none; }
+    .sr-only { clip: rect(0,0,0,0); clip-path: inset(50%); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
+    @media (max-width: 1100px) {
+      .sidebar { width: 220px; }
+      .main { margin-left: 220px; }
+      .content { padding-left: 25px; padding-right: 25px; }
+      .topbar { padding: 0 25px; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 760px) {
+      .sidebar { display: none; }
+      .main { margin-left: 0; }
+      .topbar { height: 60px; padding: 0 17px; }
+      .mobile-brand { align-items: center; display: flex; gap: 8px; }
+      .mobile-brand .brand-mark { border-radius: 9px; height: 31px; width: 31px; }
+      .mobile-brand .brand-mark svg { height: 17px; width: 17px; }
+      .mobile-brand .brand-name { font-size: 13px; }
+      .breadcrumb, .today { display: none; }
+      .content { padding: 25px 15px 90px; }
+      .page-heading { display: block; }
+      .page-heading .actions { justify-content: flex-start; margin-top: 16px; }
+      .stats { gap: 10px; }
+      .stat-card { min-height: 112px; padding: 13px; }
+      .stat-value { font-size: 21px; }
+      .dashboard-grid { grid-template-columns: 1fr; }
+      .mobile-nav {
+        background: #fff; border-top: 1px solid var(--line); bottom: 0;
+        display: grid; grid-template-columns: repeat(5, 1fr); left: 0;
+        padding: 6px 5px max(6px, env(safe-area-inset-bottom)); position: fixed;
+        right: 0; z-index: 5;
+      }
+      .mobile-nav .nav-item { align-items: center; border-radius: 7px; color: #8a95a8; flex-direction: column; gap: 3px; justify-content: center; min-height: 48px; padding: 3px 1px; }
+      .mobile-nav .nav-item span { font-size: 8px; }
+      .mobile-nav .nav-item.active { background: #edf1ff; color: var(--blue); }
+      .filter-bar { padding: 13px; }
+      .filter-bar .field { flex: 1 1 135px; min-width: 125px; }
+      .filter-bar .btn { flex: 1; }
+      .report-totals { margin-left: 13px; margin-right: 13px; }
+      .report-total { padding: 10px; }
+      .report-total strong { font-size: 12px; }
+      #site-tools { bottom: 62px !important; right: 10px !important; }
+      #site-tools .btn { background: #fff; box-shadow: 0 3px 12px #18243a1c; min-height: 32px; padding: 0 9px; }
+      #site-tools .sheet-icon { color: #188038; display: inline-flex; }
+    }
+    @media (max-width: 390px) {
+      .stats { grid-template-columns: 1fr 1fr; }
+      .stat-top { font-size: 10px; }
+      .modal-body.two-col { grid-template-columns: 1fr; }
+      .modal-body.two-col .full { grid-column: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M7 3v3m10-3v3M4.5 9h15M6 5h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" stroke="white" stroke-width="1.8" stroke-linecap="round"/><path d="m9 14 2 2 4-4" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div><div class="brand-name">Diária</div><div class="brand-sub">Controle de equipe</div></div>
+      </div>
+      <div class="nav-label">Menu principal</div>
+      <nav class="nav-list" id="desktop-nav"></nav>
+      <div class="sidebar-bottom">
+        <div class="local-note"><strong>Seus dados, no seu dispositivo</strong>Conecte a planilha para sincronizar seus registros.</div>
+        <div class="sidebar-foot">Controle de diárias · versão 1.0</div>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div class="top-left">
+          <div class="mobile-brand">
+            <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none"><path d="M7 3v3m10-3v3M4.5 9h15M6 5h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" stroke="white" stroke-width="1.8" stroke-linecap="round"/><path d="m9 14 2 2 4-4" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="brand-name">Diária</div>
+          </div>
+          <div class="breadcrumb" id="breadcrumb">Visão geral</div>
+        </div>
+        <div class="top-right"><span class="today" id="today-label"></span><div class="avatar" aria-label="Perfil">CS</div></div>
+      </header>
+      <div class="content" id="content"></div>
+    </main>
+    <nav class="mobile-nav" id="mobile-nav" aria-label="Navegação"></nav>
+  </div>
+  <div id="modal-root"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const STORAGE_KEY = "diaria-equipe-v1";
+      const SHEETS_CONFIG_KEY = "diaria-google-sheets-config-v1";
+      const SHEETS_DEFAULT_URL = "https://script.google.com/macros/s/AKfycbwq2IAiJAa84AyN2lBXTiV0td9r5BE1irTEWXOKlWISUEXO1zeq3pYTndzsNdwUXD1Q/exec";
+      const iconPaths = {
+        home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V10Z"/>',
+        users: '<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+        calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m-13 4h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>',
+        cash: '<path d="M3 7h18v13H3z"/><path d="M3 7l2-3h14l2 3M16 13h2"/><circle cx="10" cy="13.5" r="2.5"/>',
+        report: '<path d="M4 19V5m0 14h17"/><path d="m7 15 4-4 3 2 6-7"/><path d="M16 6h4v4"/>',
+        plus: '<path d="M12 5v14M5 12h14"/>',
+        download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/>',
+        search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+        spreadsheet: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 8h16M4 13h16M4 18h16M9 8v13M15 8v13"/>'
+      };
+      const navItems = [
+        { id: "inicio", label: "Visão geral", icon: "home" },
+        { id: "funcionarios", label: "Funcionários", icon: "users" },
+        { id: "presencas", label: "Presenças", icon: "calendar" },
+        { id: "adiantamentos", label: "Adiantamentos", icon: "cash" },
+        { id: "relatorios", label: "Relatórios", icon: "report" }
+      ];
+      const starterEmployees = [
+        ["GILMAR FALCON (carreta)", 120], ["ALCIMAR SANTANA (carreta)", 130],
+        ["ARTHUR SERAFIM (carreta)", 120], ["ADAIL GONÇALVES (carreta)", 120],
+        ["EDSON ROSA (carreta)", 120], ["WARLEN SANTOS", 120],
+        ["DANIEL SANTOS (carreta)", 120], ["ROBERTO BENTO (carreta)", 120],
+        ["LARISSA SANTOS (carreta)", 120], ["LUCAS PEREIRA (conferente)", 130],
+        ["THIAGO DA PENHA (conferente)", 140], ["ADRIANO FRANÇA (carreta)", 120],
+        ["HERCOLES SALES", 110], ["GERSON MOURA", 110], ["JULIO OLIVEIRA", 110],
+        ["PAULO COUTINHO", 110], ["VAMBERTO BATISTA", 100], ["MARCOS YURI SANTOS", 110],
+        ["PAULO CUNHA", 110], ["GUILHERME AMORIM", 100], ["JECE NEVES", 110],
+        ["JHONATA PEREIRA", 110], ["JACSON PEREIRA", 110], ["GLEDSON CASTELO", 110],
+        ["RAFAEL TAPIAS", 110], ["LUCAS SILVA", 110], ["CLECSON GONÇALVES", 110],
+        ["WANDERSON PEREIRA", 110], ["JULIA CEZAR SANTOS", 110], ["FAGNER REZENDE", 110],
+        ["LUCAS SAUE", 110], ["PABLO PEREIRA", 110], ["MOISES SANTOS", 110],
+        ["ADELMO PEREIRA (conferente)", 130], ["ALLAN PEREIRA (carreta)", 120],
+        ["WANDERSON SANTOS", 115], ["GERSON HELIABEM", 110],
+        ["VINICIUS GONÇALVES (carreta)", 120], ["ANTONIO BORGES", 110],
+        ["HAISLAN SILVA", 110], ["EZEQUIAS CUNHA", 110], ["KAIO FERREIRA", 110],
+        ["NELSON CONSTANCIO", 110], ["JOSÉ CARLOS FERREIRA", 110], ["JULIANO SOUZA", 110],
+        ["MARCELO DUMER", 110], ["JHONATA SANTOS", 110], ["KAUA BARBOSA (carreta)", 120],
+        ["JOÃO VITOR (carreta)", 120], ["JULIO CEZAR", 110]
+      ];
+      const icons = (name) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconPaths[name] || ""}</svg>`;
+      const uid = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+      const localDate = (date = new Date()) => {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+        return `${year}-${month}-${day}`;
+      };
+      const parseDate = (value) => {
+        if (!value) return null;
+        const [year, month, day] = value.split("-").map(Number);
+        return new Date(year, month - 1, day, 12);
+      };
+      const formatDate = (value, options = { day: "2-digit", month: "short", year: "numeric" }) => {
+        const date = parseDate(value);
+        return date ? new Intl.DateTimeFormat("pt-BR", options).format(date) : "—";
+      };
+      const formatMoney = (value) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(value) || 0);
+      const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+      const fullName = (id) => state.employees.find((employee) => employee.id === id)?.name || "Funcionário removido";
+      const initials = (name) => String(name || "?").trim().split(/\s+/).slice(0, 2).map((part) => part[0] || "").join("").toUpperCase();
+      const isSheetsEndpoint = (value) => {
+        try {
+          const url = new URL(value);
+          return url.protocol === "https:" && url.hostname === "script.google.com" && /^\/macros\/s\/[^/]+\/exec\/?$/.test(url.pathname);
+        } catch {
+          return false;
+        }
+      };
+      function readSheetsConfig() {
+        try {
+          const config = JSON.parse(localStorage.getItem(SHEETS_CONFIG_KEY) || "null");
+          return config && isSheetsEndpoint(config.url) && typeof config.key === "string" && config.key
+            ? { url: config.url, key: config.key }
+            : null;
+        } catch (error) {
+          console.error("Não foi possível carregar a configuração do Google Sheets:", error);
+          return null;
+        }
+      }
+
+      function readState() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (parsed && Array.isArray(parsed.employees) && Array.isArray(parsed.attendances) && Array.isArray(parsed.advances)) return parsed;
+            throw new Error("O formato dos dados salvos não é reconhecido.");
+          }
+          const employees = starterEmployees.map(([name, rate]) => ({ id: uid(), name, rate }));
+          const initial = { employees, attendances: [], advances: [] };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
+          return initial;
+        } catch (error) {
+          console.error("Não foi possível carregar os dados locais:", error);
+          return { employees: [], attendances: [], advances: [] };
+        }
+      }
+      let state = readState();
+      let sheetsConfig = readSheetsConfig();
+      let cloudSaveQueue = Promise.resolve();
+      let sheetRequestSequence = 0;
+      const pendingSheetSaves = new Map();
+      let currentPage = "inicio";
+      let employeeSearch = "";
+      let reportFilters = { from: "", to: "", employee: "" };
+
+      function cacheState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          return true;
+        } catch (error) {
+          console.error("Não foi possível salvar os dados:", error);
+          return false;
+        }
+      }
+      function saveState() {
+        if (!cacheState()) {
+          toast("Não foi possível salvar no navegador. Verifique o espaço disponível e tente novamente.");
+          return false;
+        }
+        if (sheetsConfig) queueSheetsSave(JSON.parse(JSON.stringify(state)));
+        return true;
+      }
+      function createSheetsSaveFrame() {
+        let frame = document.getElementById("diaria-sheets-save-frame");
+        if (!frame) {
+          frame = document.createElement("iframe");
+          frame.id = "diaria-sheets-save-frame";
+          frame.name = frame.id;
+          frame.hidden = true;
+          frame.title = "Sincronização com Google Sheets";
+          document.body.appendChild(frame);
+        }
+        return frame;
+      }
+      function saveStateToSheets(config, snapshot) {
+        return new Promise((resolve, reject) => {
+          const frame = createSheetsSaveFrame();
+          const requestId = `${Date.now()}-${++sheetRequestSequence}`;
+          const form = document.createElement("form");
+          form.method = "POST";
+          form.action = config.url;
+          form.target = frame.name;
+          form.hidden = true;
+          [["action", "save"], ["key", config.key], ["requestId", requestId], ["state", JSON.stringify(snapshot)]]
+            .forEach(([name, value]) => {
+              const input = document.createElement("input");
+              input.type = "hidden";
+              input.name = name;
+              input.value = value;
+              form.appendChild(input);
+            });
+
+          const timer = setTimeout(() => {
+            pendingSheetSaves.delete(requestId);
+            form.remove();
+            reject(new Error("Tempo esgotado ao salvar no Google Sheets."));
+          }, 20000);
+          pendingSheetSaves.set(requestId, {
+            resolve: () => { clearTimeout(timer); form.remove(); resolve(); },
+            reject: (error) => { clearTimeout(timer); form.remove(); reject(error); }
+          });
+          document.body.appendChild(form);
+          try {
+            form.submit();
+          } catch (error) {
+            clearTimeout(timer);
+            pendingSheetSaves.delete(requestId);
+            form.remove();
+            reject(error);
+          }
+        });
+      }
+      function updateSheetsButton() {
+        const button = document.querySelector("[data-sheets-settings]");
+        if (!button) return;
+        const label = button.querySelector("[data-sheets-label]");
+        if (label) label.textContent = sheetsConfig ? "Planilha ✓" : "Planilha";
+        button.title = sheetsConfig ? "Google Sheets conectado" : "Conectar Google Sheets";
+      }
+      function handleSheetsSaveMessage(event) {
+        const frame = document.getElementById("diaria-sheets-save-frame");
+        if (!frame || event.source !== frame.contentWindow) return;
+        const message = event.data;
+        if (!message || message.type !== "diaria-sheets-save") return;
+        const pending = pendingSheetSaves.get(message.requestId);
+        if (!pending) return;
+        pendingSheetSaves.delete(message.requestId);
+        if (message.ok) pending.resolve();
+        else pending.reject(new Error(message.error || "Não foi possível salvar na planilha."));
+      }
+      window.addEventListener("message", handleSheetsSaveMessage);
+      function loadStateFromSheets(config) {
+        return new Promise((resolve, reject) => {
+          const callbackName = `diariaSheetsCallback${Date.now()}${++sheetRequestSequence}`;
+          const script = document.createElement("script");
+          let settled = false;
+          const cleanup = () => {
+            clearTimeout(timer);
+            script.remove();
+            delete window[callbackName];
+          };
+          const finish = (callback, value) => {
+            if (settled) return;
+            settled = true;
+            cleanup();
+            callback(value);
+          };
+          window[callbackName] = (response) => {
+            if (!response || !response.ok ||
+                !response.state ||
+                !Array.isArray(response.state.employees) ||
+                !Array.isArray(response.state.attendances) ||
+                !Array.isArray(response.state.advances)) {
+              finish(reject, new Error(response?.error || "Resposta inválida da planilha."));
+              return;
+            }
+            finish(resolve, response.state);
+          };
+          script.onerror = () => finish(reject, new Error("Não foi possível acessar o Google Sheets."));
+          const separator = config.url.includes("?") ? "&" : "?";
+          script.src = `${config.url}${separator}action=load&key=${encodeURIComponent(config.key)}&callback=${callbackName}&t=${Date.now()}`;
+          const timer = setTimeout(() => finish(reject, new Error("Tempo esgotado ao carregar a planilha.")), 20000);
+          document.head.appendChild(script);
+        });
+      }
+      function queueSheetsSave(snapshot) {
+        const config = sheetsConfig;
+        cloudSaveQueue = cloudSaveQueue.catch(() => {}).then(() => saveStateToSheets(config, snapshot))
+          .then(() => toast("Dados salvos no Google Sheets."))
+          .catch((error) => {
+            console.error("Falha ao sincronizar com Google Sheets:", error);
+            toast("Falha ao salvar na planilha. Os dados continuam no navegador; confira a conexão.");
+          });
+      }
+      function hasNoData(data) {
+        return data.employees.length === 0 && data.attendances.length === 0 && data.advances.length === 0;
+      }
+      async function initializeSheetsSync() {
+        if (!sheetsConfig) {
+          render();
+          updateSheetsButton();
+          return;
+        }
+        document.getElementById("content").innerHTML = '<section class="panel"><div class="empty"><strong>Conectando à planilha...</strong>Carregando os dados salvos no Google Sheets.</div></section>';
+        updateSheetsButton();
+        try {
+          const remoteState = await loadStateFromSheets(sheetsConfig);
+          if (hasNoData(remoteState) && !hasNoData(state)) {
+            await saveStateToSheets(sheetsConfig, JSON.parse(JSON.stringify(state)));
+            toast("Planilha vazia. Os dados deste navegador foram enviados para ela.");
+          } else {
+            state = remoteState;
+            if (!cacheState()) toast("Dados carregados da planilha, mas não foi possível atualizar o cache local.");
+            else toast("Dados carregados do Google Sheets.");
+          }
+        } catch (error) {
+          console.error("Falha ao carregar dados do Google Sheets:", error);
+          toast("Não foi possível conectar à planilha. Os dados locais foram mantidos.");
+        }
+        render();
+      }
+      function openSheetsSettings() {
+        openModal({
+          title: "Conectar Google Sheets",
+          description: "Os lançamentos serão sincronizados com sua planilha privada.",
+          submitLabel: "Conectar e sincronizar",
+          body: `<div class="field full"><label for="sheets-key">Chave de acesso</label><input id="sheets-key" name="key" type="password" required autocomplete="new-password" placeholder="Cole a chave gerada pelo Apps Script" value="${escapeHtml(sheetsConfig?.key || "")}"></div><div class="field-hint full">O link da planilha já está configurado. A chave fica salva neste navegador, nunca no HTML do GitHub. Não compartilhe a chave.</div>`,
+          onSubmit: async (formData) => {
+            const key = String(formData.get("key") || "").trim();
+            const config = { url: SHEETS_DEFAULT_URL, key };
+            if (!isSheetsEndpoint(config.url) || !key) {
+              toast("Informe a chave de acesso.");
+              return false;
+            }
+            try {
+              const remoteState = await loadStateFromSheets(config);
+              const nextState = hasNoData(remoteState) ? state : remoteState;
+              if (hasNoData(remoteState) && !hasNoData(nextState)) {
+                await saveStateToSheets(config, JSON.parse(JSON.stringify(nextState)));
+              }
+              localStorage.setItem(SHEETS_CONFIG_KEY, JSON.stringify(config));
+              sheetsConfig = config;
+              state = nextState;
+              if (!cacheState()) toast("Conectado, mas o cache local não pôde ser atualizado.");
+              else toast(hasNoData(remoteState) ? "Planilha conectada e dados enviados." : "Planilha conectada e dados carregados.");
+              updateSheetsButton();
+              render();
+              return true;
+            } catch (error) {
+              console.error("Não foi possível conectar ao Google Sheets:", error);
+              toast("Falha na conexão. Confira a URL, a chave e a publicação do Apps Script.");
+              return false;
+            }
+          }
+        });
+      }
+      function toast(message) {
+        const element = document.getElementById("toast");
+        element.textContent = message;
+        element.classList.add("show");
+        clearTimeout(toast.timer);
+        toast.timer = setTimeout(() => element.classList.remove("show"), 2800);
+      }
+      function navMarkup() {
+        return navItems.map((item) => `<button class="nav-item ${currentPage === item.id ? "active" : ""}" type="button" data-page="${item.id}" ${currentPage === item.id ? 'aria-current="page"' : ""}>${icons(item.icon)}<span>${item.label}</span></button>`).join("");
+      }
+      function renderNav() {
+        document.getElementById("desktop-nav").innerHTML = navMarkup();
+        document.getElementById("mobile-nav").innerHTML = navMarkup();
+      }
+      function pageHeading(eyebrow, title, subtitle, actions = "") {
+        return `<div class="page-heading"><div><div class="eyebrow">${eyebrow}</div><h1>${title}</h1><p class="subtitle">${subtitle}</p></div><div class="actions">${actions}</div></div>`;
+      }
+      function button(label, action, kind = "primary", icon = "") {
+        return `<button type="button" class="btn btn-${kind}" data-action="${action}">${icon ? icons(icon) : ""}${label}</button>`;
+      }
+      function personCell(name) {
+        return `<div class="person-cell"><span class="person-avatar">${escapeHtml(initials(name))}</span><span class="person-name">${escapeHtml(name)}</span></div>`;
+      }
+      function table(headers, rows, emptyMessage = "Nenhum registro encontrado.") {
+        if (!rows.length) return `<div class="empty"><strong>Tudo tranquilo por aqui</strong>${emptyMessage}</div>`;
+        return `<div class="table-wrap"><table><thead><tr>${headers.map((header) => `<th>${header}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+      }
+      function rangeData(from, to, employeeId = "") {
+        const within = (value) => (!from || value >= from) && (!to || value <= to);
+        const employeeMatch = (record) => !employeeId || record.employeeId === employeeId;
+        const attendances = state.attendances.filter((item) => within(item.date) && employeeMatch(item));
+        const advances = state.advances.filter((item) => within(item.date) && employeeMatch(item));
+        const earned = attendances.reduce((sum, item) => sum + Number(item.rate), 0);
+        const advanced = advances.reduce((sum, item) => sum + Number(item.amount), 0);
+        return { attendances, advances, earned, advanced, balance: earned - advanced };
+      }
+      function statCard(label, value, note, icon, tone) {
+        return `<div class="stat-card"><div class="stat-top"><span>${label}</span><span class="stat-icon ${tone}">${icons(icon)}</span></div><div class="stat-value">${value}</div><div class="stat-foot">${note}</div></div>`;
+      }
+      function dashboard() {
+        const weekStart = parseDate(localDate());
+        weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
+        const weekDays = Array.from({ length: 7 }, (_, index) => {
+          const date = new Date(weekStart);
+          date.setDate(weekStart.getDate() + index);
+          return localDate(date);
+        });
+        const weekRows = weekDays.flatMap((date) => {
+          const dailyAttendances = state.attendances.filter((item) => item.date === date);
+          if (!dailyAttendances.length) return [];
+          const dailyTotal = dailyAttendances.reduce((sum, item) => sum + Number(item.rate), 0);
+          const dailyAdvance = state.advances.filter((item) => item.date === date).reduce((sum, item) => sum + Number(item.amount), 0);
+          return [`<tr><td>${formatDate(date, { weekday: "short", day: "2-digit", month: "short" })}</td><td>${dailyAttendances.length}</td><td class="money">${formatMoney(dailyAdvance)}</td><td class="money">${formatMoney(dailyTotal)}</td></tr>`];
+        });
+        const weeklyAttendance = state.attendances.filter((item) => weekDays.includes(item.date));
+        const weeklyTotal = weeklyAttendance.reduce((sum, item) => sum + Number(item.rate), 0);
+        const weeklyAdvances = state.advances.filter((item) => weekDays.includes(item.date));
+        const weeklyAdvanced = weeklyAdvances.reduce((sum, item) => sum + Number(item.amount), 0);
+        const weekLabel = `${formatDate(weekDays[0], { weekday: "long", day: "2-digit", month: "short" })} a ${formatDate(weekDays[6], { weekday: "long", day: "2-digit", month: "short" })}`;
+        const recent = [
+          ...state.attendances.map((item) => ({ ...item, type: "attendance", amount: item.rate })),
+          ...state.advances.map((item) => ({ ...item, type: "advance", amount: item.amount }))
+        ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
+        return `${pageHeading("PAINEL DE CONTROLE", "Visão geral", "Acompanhe a equipe, as diárias e os pagamentos em um só lugar.", `${button("Lançar presença", "new-attendance", "primary", "plus")}${button("Registrar adiantamento", "new-advance", "light", "cash")}`)}
+          <section class="stats">
+            ${statCard("Funcionários ativos", state.employees.length, "No cadastro da equipe", "users", "icon-blue")}
+            ${statCard("Presenças da semana", weeklyAttendance.length, `${formatMoney(weeklyTotal)} em diárias · ${weekLabel}`, "calendar", "icon-green")}
+            ${statCard("Diárias da semana", formatMoney(weeklyTotal), `${weeklyAttendance.length} presença${weeklyAttendance.length === 1 ? "" : "s"} · ${weekLabel}`, "cash", "icon-amber")}
+            ${statCard("Saldo semanal", formatMoney(weeklyTotal - weeklyAdvanced), `${formatMoney(weeklyAdvanced)} em adiantamentos · ${weekLabel}`, "report", "icon-slate")}
+          </section>
+          <section class="dashboard-grid">
+            <div class="panel"><div class="panel-head"><div><div class="panel-title">Diárias da semana</div><div class="panel-subtitle">${weekLabel}</div></div><button class="text-button" data-page="presencas" type="button">Ver presenças</button></div>
+              ${table(["Dia", "Presenças", "Adiantamentos", "Total de diárias"], weekRows, "Nenhuma presença lançada nesta semana.")}
+              <div class="table-footer weekly-footer"><span>${weeklyAttendance.length} presença${weeklyAttendance.length === 1 ? "" : "s"} na semana</span><span>Adiantamentos: ${formatMoney(weeklyAdvanced)}</span><strong>Total de diárias: ${formatMoney(weeklyTotal)}</strong></div></div>
+            <div class="panel"><div class="panel-head"><div><div class="panel-title">Atividade recente</div><div class="panel-subtitle">Últimos lançamentos realizados</div></div><button class="text-button" data-page="relatorios" type="button">Relatórios</button></div>
+              ${recent.length ? `<div class="activity-list">${recent.map((item) => `<div class="activity-item"><span class="activity-dot ${item.type === "advance" ? "advance" : ""}"></span><div class="activity-copy"><div class="activity-title">${item.type === "advance" ? "Adiantamento para" : "Presença de"} <strong>${escapeHtml(fullName(item.employeeId))}</strong></div><div class="activity-date">${formatDate(item.date)}</div></div><div class="activity-amount">${formatMoney(item.amount)}</div></div>`).join("")}</div>` : `<div class="empty"><strong>Sem lançamentos ainda</strong>Registre uma presença ou adiantamento para começar.</div>`}
+            </div>
+          </section>
+          <div class="content-panel panel"><div class="panel-head"><div><div class="panel-title">Fechamento semanal</div><div class="panel-subtitle">Saldo = diárias menos adiantamentos, de segunda a domingo (${weekLabel}).</div></div>${button("Ver relatório", "go-reports", "light", "report")}</div></div>`;
+      }
+      function employeesPage() {
+        const normalized = employeeSearch.toLocaleLowerCase("pt-BR");
+        const matches = state.employees.filter((employee) => employee.name.toLocaleLowerCase("pt-BR").includes(normalized))
+          .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+        const rows = matches.map((employee) => `<tr><td>${personCell(employee.name)}</td><td class="money">${formatMoney(employee.rate)}</td><td><span class="pill pill-blue">Ativo</span></td><td><button class="text-button" type="button" data-edit-employee="${employee.id}">Editar</button><button class="danger-link" type="button" data-delete-employee="${employee.id}">Excluir</button></td></tr>`);
+        return `${pageHeading("GESTÃO DA EQUIPE", "Funcionários", "Cadastre os nomes e configure a diária padrão de cada pessoa.", button("Novo funcionário", "new-employee", "primary", "plus"))}
+          <section class="panel content-panel" style="margin-top:0"><div class="filter-bar"><div class="field search-field"><label for="employee-search">Buscar funcionário</label><input id="employee-search" type="search" placeholder="Digite um nome..." value="${escapeHtml(employeeSearch)}"></div><div class="table-footer" style="padding:0 0 8px">${matches.length} funcionário${matches.length === 1 ? "" : "s"}</div></div>
+          ${table(["Nome", "Diária padrão", "Status", "Ações"], rows, "Cadastre um funcionário para começar.")}</section>`;
+      }
+      function attendancePage() {
+        const rows = state.attendances.slice().sort((a, b) => b.date.localeCompare(a.date) || fullName(a.employeeId).localeCompare(fullName(b.employeeId)))
+          .map((item) => `<tr><td>${formatDate(item.date)}</td><td>${personCell(fullName(item.employeeId))}</td><td><span class="pill pill-green">Presente</span></td><td class="money">${formatMoney(item.rate)}</td><td><button class="danger-link" type="button" data-delete-attendance="${item.id}">Excluir</button></td></tr>`);
+        return `${pageHeading("REGISTRO DIÁRIO", "Presenças", "Registre quem trabalhou em cada data e o valor da diária.", button("Lançar presença", "new-attendance", "primary", "plus"))}
+          <section class="panel content-panel" style="margin-top:0"><div class="panel-head"><div><div class="panel-title">Histórico de presenças</div><div class="panel-subtitle">Cada lançamento fica vinculado ao funcionário, à data e ao valor.</div></div></div>
+          ${table(["Data", "Funcionário", "Status", "Valor da diária", "Ações"], rows, "Lance uma presença para ela aparecer neste histórico.")}</section>`;
+      }
+      function advancesPage() {
+        const rows = state.advances.slice().sort((a, b) => b.date.localeCompare(a.date) || fullName(a.employeeId).localeCompare(fullName(b.employeeId)))
+          .map((item) => `<tr><td>${formatDate(item.date)}</td><td>${personCell(fullName(item.employeeId))}</td><td class="money">${formatMoney(item.amount)}</td><td>${escapeHtml(item.note || "—")}</td><td><button class="danger-link" type="button" data-delete-advance="${item.id}">Excluir</button></td></tr>`);
+        return `${pageHeading("CONTROLE DE PAGAMENTOS", "Adiantamentos", "Anote cada valor adiantado e desconte do total a receber.", button("Registrar adiantamento", "new-advance", "primary", "plus"))}
+          <section class="panel content-panel" style="margin-top:0"><div class="panel-head"><div><div class="panel-title">Histórico de adiantamentos</div><div class="panel-subtitle">Os valores são descontados no relatório pelo período selecionado.</div></div></div>
+          ${table(["Data", "Funcionário", "Valor adiantado", "Observação", "Ações"], rows, "Registre um adiantamento para acompanhar os valores.")}</section>`;
+      }
+      function reportPage() {
+        const data = rangeData(reportFilters.from, reportFilters.to, reportFilters.employee);
+        const byEmployee = new Map();
+        data.attendances.forEach((item) => {
+          const row = byEmployee.get(item.employeeId) || { employeeId: item.employeeId, days: 0, earned: 0, advance: 0 };
+          row.days += 1;
+          row.earned += Number(item.rate);
+          byEmployee.set(item.employeeId, row);
+        });
+        data.advances.forEach((item) => {
+          const row = byEmployee.get(item.employeeId) || { employeeId: item.employeeId, days: 0, earned: 0, advance: 0 };
+          row.advance += Number(item.amount);
+          byEmployee.set(item.employeeId, row);
+        });
+        const rows = [...byEmployee.values()].sort((a, b) => fullName(a.employeeId).localeCompare(fullName(b.employeeId), "pt-BR"))
+          .map((row) => `<tr><td>${personCell(fullName(row.employeeId))}</td><td>${row.days}</td><td class="money">${formatMoney(row.earned)}</td><td class="money">${formatMoney(row.advance)}</td><td class="money" style="color:${row.earned - row.advance < 0 ? "var(--red)" : "var(--green)"}">${formatMoney(row.earned - row.advance)}</td></tr>`);
+        return `${pageHeading("FECHAMENTO DA EQUIPE", "Relatórios", "Confira presenças, valores de diárias, adiantamentos e saldo a receber.", `${button("PDF: Camilo dos Santos", "export-simple-pdf", "light", "download")}${button("PDF: Completo", "export-detailed-pdf", "primary", "download")}`)}
+          <section class="panel content-panel" style="margin-top:0">
+            <div class="filter-bar">
+              <div class="field"><label for="report-from">Data inicial</label><input id="report-from" type="date" value="${reportFilters.from}"></div>
+              <div class="field"><label for="report-to">Data final</label><input id="report-to" type="date" value="${reportFilters.to}"></div>
+              <div class="field" style="min-width:190px"><label for="report-employee">Funcionário</label><select id="report-employee"><option value="">Todos os funcionários</option>${state.employees.slice().sort((a,b) => a.name.localeCompare(b.name,"pt-BR")).map((e) => `<option value="${e.id}" ${reportFilters.employee === e.id ? "selected" : ""}>${escapeHtml(e.name)}</option>`).join("")}</select></div>
+              ${button("Limpar filtros", "clear-report", "light")}
+              <div class="date-summary"><span>${reportFilters.from || reportFilters.to ? `${reportFilters.from ? formatDate(reportFilters.from) : "Início"} — ${reportFilters.to ? formatDate(reportFilters.to) : "Hoje"}` : "Todos os períodos"}</span><strong>${data.attendances.length} presença${data.attendances.length === 1 ? "" : "s"}</strong></div>
+            </div>
+            <div class="report-totals"><div class="report-total"><span>Total em diárias</span><strong>${formatMoney(data.earned)}</strong></div><div class="report-total"><span>Total adiantado</span><strong>${formatMoney(data.advanced)}</strong></div><div class="report-total net"><span>Total a receber</span><strong>${formatMoney(data.balance)}</strong></div></div>
+            ${table(["Funcionário", "Diárias", "Total ganho", "Adiantamentos", "A receber"], rows, "Não há lançamentos neste período.") }
+            <div class="table-footer"><span>O total a receber é o valor das diárias menos os adiantamentos registrados no mesmo período.</span></div>
+          </section>`;
+      }
+      function render() {
+        renderNav();
+        const titles = { inicio: "Visão geral", funcionarios: "Funcionários", presencas: "Presenças", adiantamentos: "Adiantamentos", relatorios: "Relatórios" };
+        document.getElementById("breadcrumb").textContent = titles[currentPage];
+        document.getElementById("today-label").textContent = formatDate(localDate(), { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+        const content = document.getElementById("content");
+        content.innerHTML = ({
+          inicio: dashboard,
+          funcionarios: employeesPage,
+          presencas: attendancePage,
+          adiantamentos: advancesPage,
+          relatorios: reportPage
+        }[currentPage] || dashboard)();
+        bindContent();
+      }
+      function openModal({ title, description, body, submitLabel = "Salvar", onSubmit }) {
+        const root = document.getElementById("modal-root");
+        root.innerHTML = `<div class="modal-backdrop" data-dismiss="true"><form class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-head"><div><div class="modal-title" id="modal-title">${title}</div><div class="modal-description">${description}</div></div><button class="close-button" type="button" aria-label="Fechar" data-close>&times;</button></div><div class="modal-body ${body.includes('class="full') ? "two-col" : ""}">${body}</div><div class="modal-foot"><button class="btn btn-light" type="button" data-close>Cancelar</button><button class="btn btn-primary" type="submit">${submitLabel}</button></div></form></div>`;
+        const form = root.querySelector("form");
+        form.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          const submitButton = form.querySelector('button[type="submit"]');
+          submitButton.disabled = true;
+          try {
+            if (await onSubmit(new FormData(form))) root.innerHTML = "";
+          } finally {
+            if (root.contains(submitButton)) submitButton.disabled = false;
+          }
+        });
+        root.querySelectorAll("[data-close]").forEach((element) => element.addEventListener("click", () => { root.innerHTML = ""; }));
+        root.querySelector(".modal-backdrop").addEventListener("click", (event) => {
+          if (event.target.dataset.dismiss) root.innerHTML = "";
+        });
+        const firstInput = form.querySelector("input, select, textarea");
+        if (firstInput) firstInput.focus();
+      }
+      function employeePickerMarkup(id, label) {
+        return `<div class="field"><label for="${id}-search">${label}</label><div class="employee-picker"><input id="${id}-search" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}-list" autocomplete="off" required placeholder="Digite para buscar..."><input id="${id}" name="employeeId" type="hidden"><div class="employee-suggestions" id="${id}-list" role="listbox" hidden></div></div><div class="field-hint" id="${id}-hint">Digite o nome para localizar o funcionário.</div></div>`;
+      }
+      function bindEmployeePicker(id, initialEmployees, onSelect) {
+        const search = document.getElementById(`${id}-search`);
+        const selected = document.getElementById(id);
+        const list = document.getElementById(`${id}-list`);
+        let employees = initialEmployees.slice();
+        const normalize = (value) => String(value || "").trim().toLocaleLowerCase("pt-BR");
+        const closeList = () => {
+          list.hidden = true;
+          search.setAttribute("aria-expanded", "false");
+        };
+        const choose = (employee) => {
+          search.value = employee.name;
+          selected.value = employee.id;
+          closeList();
+          onSelect(employee);
+        };
+        const showMatches = () => {
+          const query = normalize(search.value);
+          selected.value = "";
+          const exact = query && employees.find((employee) => normalize(employee.name) === query);
+          if (exact) {
+            choose(exact);
+            return;
+          }
+          onSelect(null);
+          if (!query) {
+            closeList();
+            return;
+          }
+          const matches = employees.filter((employee) => normalize(employee.name).includes(query)).slice(0, 8);
+          list.innerHTML = matches.length
+            ? matches.map((employee) => `<button class="employee-suggestion" type="button" role="option" data-employee-id="${escapeHtml(employee.id)}">${escapeHtml(employee.name)}</button>`).join("")
+            : '<div class="employee-suggestion-empty">Nenhum funcionário encontrado</div>';
+          list.hidden = false;
+          search.setAttribute("aria-expanded", "true");
+          list.querySelectorAll("[data-employee-id]").forEach((option) => {
+            option.addEventListener("mousedown", (event) => event.preventDefault());
+            option.addEventListener("click", () => {
+              const employee = employees.find((item) => item.id === option.dataset.employeeId);
+              if (employee) choose(employee);
+              search.focus();
+            });
+          });
+        };
+        search.addEventListener("input", showMatches);
+        search.addEventListener("keydown", (event) => {
+          if (event.key === "Escape") closeList();
+          if (event.key === "ArrowDown" && !list.hidden) {
+            event.preventDefault();
+            list.querySelector("[data-employee-id]")?.focus();
+          }
+        });
+        list.addEventListener("keydown", (event) => {
+          const options = [...list.querySelectorAll("[data-employee-id]")];
+          const index = options.indexOf(document.activeElement);
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            const next = event.key === "ArrowDown" ? Math.min(index + 1, options.length - 1) : Math.max(index - 1, 0);
+            options[next]?.focus();
+          } else if (event.key === "Escape") {
+            closeList();
+            search.focus();
+          }
+        });
+        search.addEventListener("blur", () => setTimeout(() => {
+          if (!list.contains(document.activeElement)) closeList();
+        }, 0));
+        return {
+          setEmployees(nextEmployees, hint) {
+            employees = nextEmployees.slice();
+            search.value = "";
+            selected.value = "";
+            closeList();
+            search.disabled = employees.length === 0;
+            search.placeholder = employees.length ? "Digite para buscar..." : "Nenhum funcionário disponível";
+            document.getElementById(`${id}-hint`).textContent = hint;
+            onSelect(null);
+          }
+        };
+      }
+      function newEmployee(employee = null) {
+        openModal({
+          title: employee ? "Editar funcionário" : "Novo funcionário",
+          description: "Informe o nome e a diária padrão. O valor pode ser alterado em cada presença.",
+          body: `<div class="field full"><label for="employee-name">Nome completo</label><input id="employee-name" name="name" required maxlength="100" placeholder="Ex.: João da Silva" value="${escapeHtml(employee?.name || "")}"></div><div class="field full"><label for="employee-rate">Diária padrão (R$)</label><input id="employee-rate" name="rate" type="number" min="0.01" step="0.01" required value="${employee?.rate ?? "110.00"}"></div>`,
+          onSubmit: (formData) => {
+            const name = String(formData.get("name") || "").trim();
+            const rate = Number(formData.get("rate"));
+            if (!name || !Number.isFinite(rate) || rate <= 0) { toast("Preencha um nome e uma diária válida."); return false; }
+            const duplicate = state.employees.some((item) => item.name.toLocaleLowerCase("pt-BR") === name.toLocaleLowerCase("pt-BR") && item.id !== employee?.id);
+            if (duplicate) { toast("Já existe um funcionário com esse nome."); return false; }
+            if (employee) Object.assign(employee, { name, rate });
+            else state.employees.push({ id: uid(), name, rate });
+            if (saveState()) { toast(employee ? "Cadastro atualizado." : "Funcionário cadastrado."); render(); return true; }
+            return false;
+          }
+        });
+      }
+      function newAttendance() {
+        if (!state.employees.length) { toast("Cadastre um funcionário antes de lançar presenças."); currentPage = "funcionarios"; render(); return; }
+        openModal({
+          title: "Lançar presença",
+          description: "Informe a data de trabalho, o funcionário e o valor combinado da diária.",
+          body: `<div class="field"><label for="attendance-date">Data</label><input id="attendance-date" name="date" type="date" required value="${localDate()}"></div>${employeePickerMarkup("attendance-employee", "Funcionário")}<div class="field full"><label for="attendance-rate">Valor da diária (R$)</label><input id="attendance-rate" name="rate" type="number" min="0.01" step="0.01" required placeholder="Ex.: 110,00"></div>`,
+          onSubmit: (formData) => {
+            const employeeId = String(formData.get("employeeId") || "");
+            const date = String(formData.get("date") || "");
+            const rate = Number(formData.get("rate"));
+            if (!state.employees.some((item) => item.id === employeeId) || !date || !Number.isFinite(rate) || rate <= 0) { toast("Confira os dados da presença."); return false; }
+            if (state.attendances.some((item) => item.employeeId === employeeId && item.date === date)) { toast("Esta presença já foi lançada para essa pessoa e data."); return false; }
+            state.attendances.push({ id: uid(), employeeId, date, rate });
+            if (saveState()) { toast("Presença registrada."); render(); return true; }
+            return false;
+          }
+        });
+        const rate = document.getElementById("attendance-rate");
+        bindEmployeePicker("attendance-employee", state.employees, (employee) => {
+          rate.value = employee ? Number(employee.rate).toFixed(2) : "";
+        });
+      }
+      function newAdvance() {
+        if (!state.employees.length) { toast("Cadastre um funcionário antes de registrar adiantamentos."); currentPage = "funcionarios"; render(); return; }
+        let availableEmployees = [];
+        openModal({
+          title: "Registrar adiantamento",
+          description: "Só é possível registrar adiantamento para quem trabalhou na data escolhida.",
+          body: `<div class="field"><label for="advance-date">Data</label><input id="advance-date" name="date" type="date" required value="${localDate()}"></div>${employeePickerMarkup("advance-employee", "Funcionário")}<div class="field full"><label for="advance-amount">Valor (R$)</label><input id="advance-amount" name="amount" type="number" min="0.01" step="0.01" required placeholder="Ex.: 50,00"></div><div class="field full"><label for="advance-note">Observação (opcional)</label><input id="advance-note" name="note" maxlength="120" placeholder="Ex.: adiantamento em dinheiro"></div>`,
+          onSubmit: (formData) => {
+            const employeeId = String(formData.get("employeeId") || "");
+            const date = String(formData.get("date") || "");
+            const amount = Number(formData.get("amount"));
+            if (!availableEmployees.some((item) => item.id === employeeId) || !date || !Number.isFinite(amount) || amount <= 0) { toast("Selecione alguém com presença lançada nesta data e informe um valor válido."); return false; }
+            state.advances.push({ id: uid(), employeeId, date, amount, note: String(formData.get("note") || "").trim() });
+            if (saveState()) { toast("Adiantamento registrado."); render(); return true; }
+            return false;
+          }
+        });
+        const dateInput = document.getElementById("advance-date");
+        const submitButton = document.querySelector("#modal-root button[type=submit]");
+        const picker = bindEmployeePicker("advance-employee", [], () => {});
+        const refreshAvailableEmployees = () => {
+          const workedIds = new Set(state.attendances.filter((item) => item.date === dateInput.value).map((item) => item.employeeId));
+          availableEmployees = state.employees.filter((employee) => workedIds.has(employee.id));
+          const hint = availableEmployees.length
+            ? `${availableEmployees.length} funcionário${availableEmployees.length === 1 ? "" : "s"} com presença nesta data.`
+            : "Nenhum funcionário com presença lançada nesta data.";
+          picker.setEmployees(availableEmployees, hint);
+          submitButton.disabled = availableEmployees.length === 0;
+        };
+        dateInput.addEventListener("change", refreshAvailableEmployees);
+        refreshAvailableEmployees();
+      }
+      function printPdf(title, subtitle, headers, rows, extraContent = "") {
+        const printWindow = window.open("", "_blank");
+        if (!printWindow) {
+          toast("Permita janelas pop-up para gerar o PDF.");
+          return;
+        }
+        const period = reportFilters.from || reportFilters.to
+          ? `${reportFilters.from ? formatDate(reportFilters.from) : "Início"} — ${reportFilters.to ? formatDate(reportFilters.to) : "Hoje"}`
+          : "Todos os períodos";
+        const body = rows.length
+          ? rows.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join("")}</tr>`).join("")
+          : `<tr><td class="empty" colspan="${headers.length}">Nenhum lançamento encontrado para este período.</td></tr>`;
+        printWindow.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>
+          @page{size:A4 portrait;margin:16mm}*{box-sizing:border-box}body{color:#1d293b;font:12px Arial,sans-serif;margin:0}
+          h1{font-size:21px;margin:0 0 5px}.subtitle{color:#65738a;font-size:12px;margin:0 0 7px}
+          .period{color:#65738a;font-size:10px;margin-bottom:18px}.rule{background:#4263eb;height:3px;margin:12px 0 16px}
+          table{border-collapse:collapse;width:100%}th{background:#f1f4fa;color:#42516a;font-size:9px;letter-spacing:.35px;padding:9px;text-align:left;text-transform:uppercase}
+          td{border-bottom:1px solid #e8ecf3;font-size:10px;padding:8px 9px}tr{page-break-inside:avoid}
+          .empty{text-align:center;color:#718096;padding:24px}.summary{margin-top:22px}.summary h2{font-size:14px;margin:0 0 9px}
+          .summary-totals{background:#f6f8fc;border-radius:6px;margin-top:10px;padding:12px}
+          .summary-totals strong{display:inline-block;margin:3px 18px 3px 0}.footer{border-top:1px solid #e8ecf3;color:#8190a4;font-size:9px;margin-top:22px;padding-top:8px}
+          @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+        </style></head><body><h1>${escapeHtml(title)}</h1><p class="subtitle">${escapeHtml(subtitle)}</p><div class="period">Período: ${escapeHtml(period)}</div><div class="rule"></div><table><thead><tr>${headers.map((header) => `<th>${escapeHtml(header)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table>${extraContent}<div class="footer">Controle de diárias · Gerado em ${formatDate(localDate())}</div><script>window.addEventListener('load',()=>setTimeout(()=>window.print(),150));<\/script></body></html>`);
+        printWindow.document.close();
+      }
+      function exportSimplePdf() {
+        const data = rangeData(reportFilters.from, reportFilters.to, reportFilters.employee);
+        const rows = data.attendances.slice().sort((a, b) => a.date.localeCompare(b.date) || fullName(a.employeeId).localeCompare(fullName(b.employeeId), "pt-BR"))
+          .map((item) => [escapeHtml(formatDate(item.date)), escapeHtml(fullName(item.employeeId))]);
+        printPdf("Presenças — datas e nomes", "Lista de funcionários presentes, sem valores financeiros.", ["Data", "Funcionário"], rows);
+      }
+      function exportDetailedPdf() {
+        const data = rangeData(reportFilters.from, reportFilters.to, reportFilters.employee);
+        const byDayAndEmployee = new Map();
+        const byEmployee = new Map();
+        data.attendances.forEach((item) => {
+          const key = `${item.date}|${item.employeeId}`;
+          const row = byDayAndEmployee.get(key) || { date: item.date, employeeId: item.employeeId, earned: 0, advance: 0 };
+          row.earned += Number(item.rate);
+          byDayAndEmployee.set(key, row);
+          const employeeRow = byEmployee.get(item.employeeId) || { employeeId: item.employeeId, days: 0, earned: 0, advance: 0 };
+          employeeRow.days += 1;
+          employeeRow.earned += Number(item.rate);
+          byEmployee.set(item.employeeId, employeeRow);
+        });
+        data.advances.forEach((item) => {
+          const key = `${item.date}|${item.employeeId}`;
+          const row = byDayAndEmployee.get(key) || { date: item.date, employeeId: item.employeeId, earned: 0, advance: 0 };
+          row.advance += Number(item.amount);
+          byDayAndEmployee.set(key, row);
+          const employeeRow = byEmployee.get(item.employeeId) || { employeeId: item.employeeId, days: 0, earned: 0, advance: 0 };
+          employeeRow.advance += Number(item.amount);
+          byEmployee.set(item.employeeId, employeeRow);
+        });
+        const sorted = [...byDayAndEmployee.values()].sort((a, b) => a.date.localeCompare(b.date) || fullName(a.employeeId).localeCompare(fullName(b.employeeId), "pt-BR"));
+        const rows = sorted.map((item) => [
+          escapeHtml(formatDate(item.date)),
+          escapeHtml(fullName(item.employeeId)),
+          escapeHtml(formatMoney(item.earned)),
+          escapeHtml(formatMoney(item.advance)),
+          escapeHtml(formatMoney(item.earned - item.advance))
+        ]);
+        const earned = data.attendances.reduce((sum, item) => sum + Number(item.rate), 0);
+        const advanced = data.advances.reduce((sum, item) => sum + Number(item.amount), 0);
+        const balance = earned - advanced;
+        const employeeRows = [...byEmployee.values()].sort((a, b) => fullName(a.employeeId).localeCompare(fullName(b.employeeId), "pt-BR"))
+          .map((item) => `<tr><td>${escapeHtml(fullName(item.employeeId))}</td><td>${item.days}</td><td>${escapeHtml(formatMoney(item.earned))}</td><td>${escapeHtml(formatMoney(item.advance))}</td><td>${escapeHtml(formatMoney(item.earned - item.advance))}</td></tr>`).join("");
+        const extraContent = `<section class="summary"><h2>Resumo por funcionário</h2><table><thead><tr><th>Funcionário</th><th>Diárias feitas</th><th>Total de diárias</th><th>Adiantamentos</th><th>A receber</th></tr></thead><tbody>${employeeRows || `<tr><td class="empty" colspan="5">Nenhum funcionário encontrado para este período.</td></tr>`}</tbody></table><div class="summary-totals"><strong>Diárias realizadas: ${data.attendances.length}</strong><strong>Total de diárias: ${escapeHtml(formatMoney(earned))}</strong><strong>Total adiantado: ${escapeHtml(formatMoney(advanced))}</strong><strong>Total a receber: ${escapeHtml(formatMoney(balance))}</strong></div></section>`;
+        printPdf("Relatório completo de diárias", "Valores por data e funcionário, com quantidade de diárias, adiantamentos e saldo.", ["Data", "Funcionário", "Diária", "Adiantamento", "Valor total a receber"], rows, extraContent);
+      }
+      function exportBackup() {
+        const data = JSON.stringify({ app: "diaria-equipe", version: 1, exportedAt: new Date().toISOString(), ...state }, null, 2);
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+        link.download = `backup-diarias-${localDate()}.json`;
+        link.click();
+        URL.revokeObjectURL(link.href);
+        toast("Backup baixado.");
+      }
+      function importBackup() {
+        const input = document.createElement("input");
+        input.type = "file";
+        input.accept = ".json,application/json";
+        input.addEventListener("change", async () => {
+          const file = input.files?.[0];
+          if (!file) return;
+          try {
+            const parsed = JSON.parse(await file.text());
+            if (!parsed || !Array.isArray(parsed.employees) || !Array.isArray(parsed.attendances) || !Array.isArray(parsed.advances)) throw new Error("Este arquivo não parece ser um backup válido.");
+            if (!confirm("Importar este backup substituirá os dados atuais neste navegador. Deseja continuar?")) return;
+            const oldState = state;
+            state = { employees: parsed.employees, attendances: parsed.attendances, advances: parsed.advances };
+            if (saveState()) { toast("Backup restaurado."); render(); } else state = oldState;
+          } catch (error) {
+            console.error("Falha ao importar backup:", error);
+            toast(error.message || "Não foi possível ler o arquivo selecionado.");
+          }
+        });
+        input.click();
+      }
+      function bindContent() {
+        document.querySelectorAll("[data-action]").forEach((element) => element.addEventListener("click", () => {
+          const action = element.dataset.action;
+          if (action === "new-employee") newEmployee();
+          if (action === "new-attendance") newAttendance();
+          if (action === "new-advance") newAdvance();
+          if (action === "go-reports") { currentPage = "relatorios"; render(); }
+          if (action === "export-simple-pdf") exportSimplePdf();
+          if (action === "export-detailed-pdf") exportDetailedPdf();
+          if (action === "clear-report") { reportFilters = { from: "", to: "", employee: "" }; render(); }
+        }));
+        document.querySelectorAll("[data-page]").forEach((element) => element.addEventListener("click", () => {
+          currentPage = element.dataset.page;
+          render();
+        }));
+        const search = document.getElementById("employee-search");
+        if (search) search.addEventListener("input", () => {
+          const cursor = search.selectionStart;
+          employeeSearch = search.value;
+          const content = document.getElementById("content");
+          content.innerHTML = employeesPage();
+          bindContent();
+          const next = document.getElementById("employee-search");
+          next.focus();
+          next.setSelectionRange(cursor, cursor);
+        });
+        document.querySelectorAll("[data-edit-employee]").forEach((element) => element.addEventListener("click", () => {
+          const employee = state.employees.find((item) => item.id === element.dataset.editEmployee);
+          if (employee) newEmployee(employee);
+        }));
+        document.querySelectorAll("[data-delete-employee]").forEach((element) => element.addEventListener("click", () => {
+          const employee = state.employees.find((item) => item.id === element.dataset.deleteEmployee);
+          if (!employee) return;
+          const linked = state.attendances.some((item) => item.employeeId === employee.id) || state.advances.some((item) => item.employeeId === employee.id);
+          const message = linked
+            ? `Excluir ${employee.name} também apagará as presenças e os adiantamentos vinculados. Continuar?`
+            : `Excluir ${employee.name} do cadastro?`;
+          if (!confirm(message)) return;
+          state.employees = state.employees.filter((item) => item.id !== employee.id);
+          state.attendances = state.attendances.filter((item) => item.employeeId !== employee.id);
+          state.advances = state.advances.filter((item) => item.employeeId !== employee.id);
+          if (saveState()) { toast("Funcionário e registros vinculados excluídos."); render(); }
+        }));
+        document.querySelectorAll("[data-delete-attendance]").forEach((element) => element.addEventListener("click", () => {
+          if (!confirm("Excluir este lançamento de presença?")) return;
+          state.attendances = state.attendances.filter((item) => item.id !== element.dataset.deleteAttendance);
+          if (saveState()) { toast("Presença excluída."); render(); }
+        }));
+        document.querySelectorAll("[data-delete-advance]").forEach((element) => element.addEventListener("click", () => {
+          if (!confirm("Excluir este adiantamento?")) return;
+          state.advances = state.advances.filter((item) => item.id !== element.dataset.deleteAdvance);
+          if (saveState()) { toast("Adiantamento excluído."); render(); }
+        }));
+        const from = document.getElementById("report-from");
+        const to = document.getElementById("report-to");
+        const employee = document.getElementById("report-employee");
+        const updateReport = () => {
+          reportFilters = { from: from.value, to: to.value, employee: employee.value };
+          const cursor = document.activeElement?.id;
+          render();
+          if (cursor) document.getElementById(cursor)?.focus();
+        };
+        if (from && to && employee) {
+          from.addEventListener("change", updateReport);
+          to.addEventListener("change", updateReport);
+          employee.addEventListener("change", updateReport);
+        }
+      }
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") document.getElementById("modal-root").innerHTML = "";
+      });
+      window.addEventListener("beforeunload", () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (error) { console.error("Não foi possível salvar antes de sair:", error); } });
+      if (!document.getElementById("site-tools")) {
+        const tools = document.createElement("div");
+        tools.id = "site-tools";
+        tools.style.cssText = "position:fixed;right:18px;bottom:18px;z-index:4;display:flex;gap:6px";
+        tools.innerHTML = `<button class="btn btn-light" type="button" data-sheets-settings title="Conectar Google Sheets"><span class="sheet-icon">${icons("spreadsheet")}</span><span data-sheets-label>Planilha</span></button>`;
+        document.body.appendChild(tools);
+        tools.querySelector("[data-sheets-settings]").addEventListener("click", openSheetsSettings);
+      }
+      updateSheetsButton();
+      initializeSheetsSync();
+    })();
+  </script>
+</body>
+</html>
