@@ -55,6 +55,8 @@
     .topbar { position: sticky; top: 0; z-index: 3; display: flex; height: 72px; align-items: center; justify-content: space-between; padding: 0 36px; border-bottom: 1px solid var(--line); background: #ffffffeb; backdrop-filter: blur(12px); }
     .topbar-title { color: #69758d; font-size: 12px; }
     .topbar-right { display: flex; align-items: center; gap: 12px; }
+    .company-picker { min-height: 36px; max-width: 180px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; color: #40506a; background: #fff; font-size: 11px; font-weight: 700; }
+    .company-picker[hidden] { display: none; }
     .today { color: var(--muted); font-size: 12px; }
     .sync-status { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 10px; white-space: nowrap; }
     .sync-status[hidden], #retry-sync[hidden] { display: none; }
@@ -168,6 +170,11 @@
     .report-total span { display: block; color: #8190a4; font-size: 9px; }
     .report-total strong { display: block; margin-top: 4px; color: #34435b; font-size: 14px; }
     .report-total.net strong { color: #168565; }
+    .attendance-breakdowns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 18px 15px; }
+    .dashboard-attendance-breakdowns { margin: 0 0 17px; }
+    .attendance-breakdown { display: grid; gap: 8px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 9px; background: #fff; }
+    .attendance-breakdown strong { color: #526078; font-size: 10px; }
+    .attendance-breakdown .category-chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .danger-link { padding: 4px 0; border: 0; color: var(--red); background: none; font-size: 10px; font-weight: 750; }
     .payment-actions { display: flex; flex-wrap: wrap; gap: 5px; }
     .payment-actions .btn { min-height: 31px; padding: 0 9px; font-size: 10px; }
@@ -185,6 +192,8 @@
     .bulk-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) 120px; align-items: center; gap: 10px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px; }
     .bulk-row[hidden] { display: none; }
     .bulk-row.unavailable { background: #f8f9fc; }
+    .bulk-row .bulk-allocation { width: 100%; min-height: 31px; margin-top: 6px; padding: 0 7px; border: 1px solid #dfe4ed; border-radius: 7px; color: #40506a; background: #fff; font-size: 10px; }
+    .bulk-row .bulk-allocation:disabled { background: #f5f6f8; }
     .bulk-row input[type="checkbox"] { width: 17px; height: 17px; min-height: 0; margin: 0; accent-color: var(--blue); }
     .bulk-person-name { color: #334159; font-size: 11px; font-weight: 700; }
     .bulk-status { display: block; margin-top: 3px; color: #929daf; font-size: 9px; }
@@ -212,7 +221,10 @@
     @media (max-width: 760px) {
       .sidebar { display: none; }
       .main { margin-left: 0; }
-      .topbar { height: 60px; padding: 0 16px; }
+      .topbar { height: auto; min-height: 60px; padding: 8px 12px; }
+      .topbar-title { display: none; }
+      .topbar-right { width: 100%; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+      .company-picker { max-width: 145px; }
       .content { padding: 24px 15px 92px; }
       .today { display: none; }
       .sync-status { max-width: 150px; flex-wrap: wrap; justify-content: flex-end; white-space: normal; }
@@ -227,6 +239,7 @@
       .filter-bar { padding: 13px; }
       .filter-bar .field { flex: 1 1 135px; }
       .report-totals { margin-right: 13px; margin-left: 13px; }
+      .attendance-breakdowns { margin-right: 13px; margin-left: 13px; }
       .period-selection { grid-template-columns: 1fr; padding: 13px; }
       .calendar-card { width: 100%; max-width: 390px; margin: 0 auto; }
     }
@@ -240,6 +253,7 @@
       .report-totals { gap: 7px; }
       .report-total { padding: 9px; }
       .report-total strong { font-size: 12px; }
+      .attendance-breakdowns { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -252,14 +266,14 @@
       <div class="nav-label">Menu principal</div>
       <nav class="nav-list" id="desktop-nav" aria-label="Menu principal"></nav>
       <div class="sidebar-bottom">
-        <div class="secure-note"><strong>Dados protegidos</strong>Funcionários, presenças e chaves Pix ficam na sua conta Supabase.</div>
+        <div class="secure-note"><strong>Dados protegidos</strong>Os lançamentos ficam separados por empresa na sua conta Supabase.</div>
         <div class="sidebar-foot">Controle de diárias · versão 2.0</div>
       </div>
     </aside>
     <main class="main">
       <header class="topbar">
         <div class="topbar-title" id="breadcrumb">Visão geral</div>
-        <div class="topbar-right"><div class="sync-status" id="sync-status" role="status" aria-live="polite" hidden><span class="sync-indicator" aria-hidden="true"></span><span id="sync-status-text"></span><button class="sync-retry" type="button" id="retry-sync" hidden>Tentar novamente</button></div><span class="today" id="today-label"></span><div class="avatar" id="profile-avatar" aria-label="Perfil">DI</div><button class="btn btn-light" type="button" id="sign-out" hidden>Sair</button></div>
+        <div class="topbar-right"><select class="company-picker" id="company-picker" aria-label="Empresa ativa" hidden></select><div class="sync-status" id="sync-status" role="status" aria-live="polite" hidden><span class="sync-indicator" aria-hidden="true"></span><span id="sync-status-text"></span><button class="sync-retry" type="button" id="retry-sync" hidden>Tentar novamente</button></div><span class="today" id="today-label"></span><div class="avatar" id="profile-avatar" aria-label="Perfil">DI</div><button class="btn btn-light" type="button" id="sign-out" hidden>Sair</button></div>
       </header>
       <div class="content" id="content"></div>
     </main>
@@ -301,9 +315,24 @@
       const uid = () => crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
       const icons = (path) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
       const initials = (name) => String(name || "?").trim().split(/\s+/).slice(0, 2).map((part) => part[0] || "").join("").toUpperCase();
+      const workShifts = [
+        { value: "manha", label: "Manhã · 07h às 17h" },
+        { value: "tarde", label: "Tarde · 15h às 22h" },
+        { value: "noite", label: "Noite · 22h às 04h30 (dia seguinte)" }
+      ];
+      const workAllocations = [
+        { value: "viagem", label: "Viagem" },
+        { value: "carreta", label: "Carreta" },
+        { value: "dobra", label: "Dobra" },
+        { value: "real_moto", label: "Real Moto" }
+      ];
       const state = { employees: [], attendances: [], advances: [], payments: [], auditEvents: [] };
       let client = null;
+      let authSubscription = null;
+      let authGeneration = 0;
       let user = null;
+      let companies = [];
+      let activeCompanyId = null;
       let currentPage = "inicio";
       let employeeSearch = "";
       const currentPayrollPeriod = getWeek(today());
@@ -348,6 +377,82 @@
         if (status === "error") label.textContent = localCacheSaved
           ? "Não sincronizado; cópia local salva"
           : "Falha ao sincronizar; sem cópia local";
+        updateCompanyControls();
+      }
+      function updateCompanyControls() {
+        const picker = document.getElementById("company-picker");
+        if (!picker) return;
+        const optionsMarkup = companies.map((company) =>
+          `<option value="${escapeHtml(company.id)}">${escapeHtml(company.name)}</option>`
+        ).join("");
+        if (picker.innerHTML !== optionsMarkup) picker.innerHTML = optionsMarkup;
+        const canSwitch = Boolean(user && activeCompanyId && pendingSaveCount === 0 &&
+          currentSyncStatus === "synced" && !pendingLocalRestore);
+        picker.hidden = !user || companies.length < 2;
+        picker.disabled = !canSwitch;
+        if (picker.value !== activeCompanyId) picker.value = activeCompanyId || "";
+      }
+      function clearCompanyState() {
+        state.employees = [];
+        state.attendances = [];
+        state.advances = [];
+        state.payments = [];
+        state.auditEvents = [];
+        pendingAuditEvents = [];
+        pendingLocalRestore = null;
+      }
+      function resetAuthContext(nextUser) {
+        authGeneration += 1;
+        user = nextUser;
+        companies = [];
+        activeCompanyId = null;
+        clearCompanyState();
+        pendingSaveCount = 0;
+        localCacheSaved = false;
+        currentPage = "inicio";
+        const avatar = document.getElementById("profile-avatar");
+        if (avatar) {
+          avatar.textContent = initials(user?.email || "DI");
+          avatar.title = user?.email || "Perfil";
+        }
+        const signOut = document.getElementById("sign-out");
+        if (signOut) signOut.hidden = !user;
+        setSyncStatus("idle");
+      }
+      function isCurrentAuthContext(userId, generation) {
+        return authGeneration === generation && user?.id === userId;
+      }
+      function listenForAuthChanges() {
+        if (authSubscription) authSubscription.unsubscribe();
+        const { data } = client.auth.onAuthStateChange((event, session) => {
+          if (event === "INITIAL_SESSION") return;
+          const nextUser = session?.user || null;
+          if ((nextUser?.id || null) === (user?.id || null)) {
+            if (nextUser) user = nextUser;
+            return;
+          }
+          window.setTimeout(() => handleAuthUserChange(nextUser), 0);
+        });
+        authSubscription = data.subscription;
+      }
+      async function handleAuthUserChange(nextUser) {
+        if ((nextUser?.id || null) === (user?.id || null)) return;
+        resetAuthContext(nextUser);
+        if (!user) {
+          renderAuth();
+          return;
+        }
+        const loadingUserId = user.id;
+        const loadingGeneration = authGeneration;
+        document.getElementById("content").innerHTML = '<section class="panel"><div class="empty"><strong>Atualizando sua sessão...</strong>Carregando os dados da conta.</div></section>';
+        try {
+          await loadCompaniesAndData();
+        } catch (error) {
+          if (!isCurrentAuthContext(loadingUserId, loadingGeneration)) return;
+          console.error("Falha ao carregar os dados após a troca de conta:", error);
+          clearCompanyState();
+          renderConnectionFailure(error);
+        }
       }
       function createAuditEvent(eventType, entityType, entityId, employeeId, details) {
         return {
@@ -391,8 +496,10 @@
         const date = details.date ? dateLabel(details.date) : "";
         const amountValue = details.amount == null ? details.rate : details.amount;
         const amount = amountValue == null ? "" : money(amountValue);
+        const shift = details.shift ? shiftLabel(details.shift) : "";
+        const allocation = details.allocation ? allocationLabel(details.allocation) : "";
         const note = details.note ? ` · ${details.note}` : "";
-        return [date, amount].filter(Boolean).join(" · ") + note;
+        return [date, shift, allocation, amount].filter(Boolean).join(" · ") + note;
       }
       function heading(eyebrow, title, subtitle, actions = "") {
         return `<div class="page-heading"><div><div class="eyebrow">${eyebrow}</div><h1>${title}</h1><p class="subtitle">${subtitle}</p></div><div class="actions">${actions}</div></div>`;
@@ -409,6 +516,40 @@
       }
       function employeeName(id) {
         return state.employees.find((employee) => employee.id === id)?.name || "Funcionário removido";
+      }
+      function shiftLabel(value) {
+        return workShifts.find((shift) => shift.value === value)?.label || "Não informado";
+      }
+      function allocationLabel(value) {
+        return workAllocations.find((allocation) => allocation.value === value)?.label || "Não informado";
+      }
+      function workShiftOptions() {
+        return `<option value="">Selecione o turno</option>${workShifts.map((shift) => `<option value="${shift.value}">${shift.label}</option>`).join("")}`;
+      }
+      function workAllocationOptions() {
+        return `<option value="">Selecione a alocação</option>${workAllocations.map((allocation) => `<option value="${allocation.value}">${allocation.label}</option>`).join("")}`;
+      }
+      function attendanceCategoryCounts(attendances, field, options) {
+        const counts = new Map();
+        attendances.forEach((item) => {
+          const value = item[field] || "";
+          counts.set(value, (counts.get(value) || 0) + 1);
+        });
+        return [
+          ...options.filter((option) => counts.has(option.value)).map((option) => ({ label: option.label, count: counts.get(option.value) })),
+          ...(counts.has("") ? [{ label: "Não informado", count: counts.get("") }] : [])
+        ];
+      }
+      function categoryChips(attendances, field, options) {
+        const counts = attendanceCategoryCounts(attendances, field, options);
+        return counts.length
+          ? counts.map((item) => `<span class="pill pill-blue">${escapeHtml(item.label)}: ${item.count}</span>`).join("")
+          : '<span class="field-hint">Sem registros neste período</span>';
+      }
+      function employeeCategorySummary(attendances, employeeId, field, options) {
+        const employeeAttendances = attendances.filter((item) => item.employeeId === employeeId);
+        return attendanceCategoryCounts(employeeAttendances, field, options)
+          .map((item) => `${item.label} (${item.count})`).join(", ") || "—";
       }
       function getWeek(dateValue) {
         const startDate = parseDate(dateValue);
@@ -486,6 +627,24 @@
         calendarMonth = new Date(chosenDate.getFullYear(), chosenDate.getMonth(), 1, 12);
         render();
       }
+      async function switchCompany(companyId) {
+        if (pendingSaveCount || currentSyncStatus !== "synced" || pendingLocalRestore) {
+          document.getElementById("company-picker").value = activeCompanyId;
+          showToast("Sincronize ou descarte as alterações pendentes antes de trocar de empresa.");
+          return;
+        }
+        const switchContext = { userId: user?.id, generation: authGeneration };
+        try {
+          await loadData(companyId);
+        } catch (error) {
+          if (!isCurrentAuthContext(switchContext.userId, switchContext.generation)) return;
+          console.error("Falha ao carregar a empresa:", error);
+          clearCompanyState();
+          setSyncStatus("idle");
+          document.getElementById("content").innerHTML = `${heading("ERRO DE CONEXÃO", "Não foi possível carregar esta empresa", "Os dados da empresa anterior foram ocultados. Verifique a conexão e tente novamente.")}<section class="panel"><div class="empty"><strong>${escapeHtml(error.message || "Falha na conexão.")}</strong><button class="btn btn-light" type="button" id="retry-company-load">Tentar novamente</button></div></section>`;
+          document.getElementById("retry-company-load").addEventListener("click", () => switchCompany(activeCompanyId));
+        }
+      }
       function renderNav() {
         const markup = () => navItems.map((item) => `<button class="nav-item ${currentPage === item.id ? "active" : ""}" type="button" data-page="${item.id}" ${currentPage === item.id ? 'aria-current="page"' : ""}>${icons(item.icon)}<span>${item.label}</span></button>`).join("");
         document.getElementById("desktop-nav").innerHTML = markup();
@@ -499,6 +658,7 @@
         document.getElementById("profile-avatar").textContent = initials(user?.email || "DI");
         document.getElementById("profile-avatar").title = user?.email || "Perfil";
         document.getElementById("sign-out").hidden = !user;
+        updateCompanyControls();
         if (pendingLocalRestore) {
           document.getElementById("content").innerHTML = pendingLocalPage();
           bindContent();
@@ -544,6 +704,10 @@
             ${stat("Total em diárias", money(earned), "Valor bruto desta semana", '<path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>', "icon-amber")}
             ${stat("Adiantamentos", money(advanced), "Descontos desta semana", '<path d="M3 7h18v13H3z"/><path d="M3 7l2-3h14l2 3"/>', "icon-slate")}
           </section>
+          <section class="attendance-breakdowns dashboard-attendance-breakdowns">
+            <div class="attendance-breakdown"><strong>Turnos desta semana</strong><div class="category-chips">${categoryChips(attended, "shift", workShifts)}</div></div>
+            <div class="attendance-breakdown"><strong>Alocações desta semana</strong><div class="category-chips">${categoryChips(attended, "allocation", workAllocations)}</div></div>
+          </section>
           <section class="dashboard-grid">
             <div class="panel"><div class="panel-head"><div><div class="panel-title">Presenças da semana</div><div class="panel-subtitle">${dateLabel(period.start)} — ${dateLabel(period.end)}</div></div><button class="text-button" type="button" data-page="presencas">Ver histórico</button></div>
               ${table(["Dia", "Pessoas", "Total de diárias"], weeklyRows, "Lance as presenças para ver o resumo semanal.")}
@@ -562,11 +726,11 @@
       }
       function attendancePage() {
         const rows = state.attendances.slice().sort((a, b) => b.date.localeCompare(a.date) || employeeName(a.employeeId).localeCompare(employeeName(b.employeeId), "pt-BR"))
-          .map((item) => `<tr><td>${dateLabel(item.date)}</td><td>${personCell(employeeName(item.employeeId))}</td><td><span class="pill pill-green">Presente</span></td><td class="money">${money(item.rate)}</td><td><button class="danger-link" type="button" data-delete-attendance="${escapeHtml(item.id)}">Excluir</button></td></tr>`);
+          .map((item) => `<tr><td>${dateLabel(item.date)}</td><td>${personCell(employeeName(item.employeeId))}</td><td>${escapeHtml(shiftLabel(item.shift))}</td><td>${escapeHtml(allocationLabel(item.allocation))}</td><td><span class="pill pill-green">Presente</span></td><td class="money">${money(item.rate)}</td><td><button class="danger-link" type="button" data-delete-attendance="${escapeHtml(item.id)}">Excluir</button></td></tr>`);
         const attendanceActions = `${button("Lançar uma presença", "new-attendance", "light", '<path d="M12 5v14M5 12h14"/>')}${button("Lançamento em lote", "new-attendance-bulk", "primary", '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>')}`;
         return `${heading("REGISTRO DIÁRIO", "Presenças", "Registre uma pessoa ou marque várias pessoas que trabalharam na mesma data.", attendanceActions)}
-          <section class="panel"><div class="panel-head"><div><div class="panel-title">Histórico de presenças</div><div class="panel-subtitle">Cada presença fica vinculada a um funcionário, uma data e um valor.</div></div></div>
-          ${table(["Data", "Funcionário", "Status", "Diária", "Ações"], rows, "Lance uma presença para ela aparecer aqui.")}</section>`;
+          <section class="panel"><div class="panel-head"><div><div class="panel-title">Histórico de presenças</div><div class="panel-subtitle">Cada presença fica vinculada a um funcionário, data, turno, alocação e valor.</div></div></div>
+          ${table(["Data", "Funcionário", "Turno", "Alocação", "Status", "Diária", "Ações"], rows, "Lance uma presença para ela aparecer aqui.")}</section>`;
       }
       function advancesPage() {
         const rows = state.advances.slice().sort((a, b) => b.date.localeCompare(a.date))
@@ -577,8 +741,13 @@
       }
       function paymentsPage() {
         const period = periodTotals();
+        const periodAttendances = period.complete
+          ? state.attendances.filter((item) => item.date >= period.start && item.date <= period.end)
+          : [];
         const rows = period.rows.sort((a, b) => employeeName(a.employeeId).localeCompare(employeeName(b.employeeId), "pt-BR")).map((row) => {
           const balance = row.earned - row.advanced;
+          const shifts = employeeCategorySummary(periodAttendances, row.employeeId, "shift", workShifts);
+          const allocations = employeeCategorySummary(periodAttendances, row.employeeId, "allocation", workAllocations);
           const payment = state.payments.find((item) => item.employeeId === row.employeeId && item.periodStart === period.start && item.periodEnd === period.end);
           const overlappingPayment = state.payments.find((item) => item.employeeId === row.employeeId && item.periodStart <= period.end && item.periodEnd >= period.start);
           const employee = state.employees.find((item) => item.id === row.employeeId);
@@ -586,7 +755,7 @@
           const actions = payment
             ? `<button class="danger-link" type="button" data-undo-payment="${escapeHtml(payment.id)}">Desfazer</button>`
             : overlappingPayment ? '<span class="field-hint">Evite registrar pagamento duplicado.</span>' : `<button class="btn btn-light" type="button" data-copy-pix="${escapeHtml(row.employeeId)}" ${employee?.pixKey ? "" : "disabled"}>Copiar Pix</button><button class="btn btn-primary" type="button" data-mark-paid="${escapeHtml(row.employeeId)}" ${balance > 0 ? "" : "disabled"}>Marcar pago</button>`;
-          return `<tr><td>${personCell(employeeName(row.employeeId))}</td><td>${row.days}</td><td class="money">${money(row.earned)}</td><td class="money">${money(row.advanced)}</td><td class="money">${money(balance)}</td><td>${employee?.pixKey ? `<span class="field-hint">${escapeHtml(employee.pixKey)}</span>` : '<span class="field-hint">Cadastre a chave Pix</span>'}</td><td>${status}</td><td><div class="payment-actions">${actions}</div></td></tr>`;
+          return `<tr><td>${personCell(employeeName(row.employeeId))}</td><td>${row.days}</td><td>${escapeHtml(shifts)}</td><td>${escapeHtml(allocations)}</td><td class="money">${money(row.earned)}</td><td class="money">${money(row.advanced)}</td><td class="money">${money(balance)}</td><td>${employee?.pixKey ? `<span class="field-hint">${escapeHtml(employee.pixKey)}</span>` : '<span class="field-hint">Cadastre a chave Pix</span>'}</td><td>${status}</td><td><div class="payment-actions">${actions}</div></td></tr>`;
         });
         const earned = period.rows.reduce((sum, row) => sum + row.earned, 0);
         const advanced = period.rows.reduce((sum, row) => sum + row.advanced, 0);
@@ -599,7 +768,8 @@
           : "Clique em duas datas no calendário: primeiro o início, depois o fim do período.";
         const report = period.complete
           ? `<div class="report-totals"><div class="report-total"><span>Total em diárias</span><strong>${money(earned)}</strong></div><div class="report-total"><span>Adiantamentos</span><strong>${money(advanced)}</strong></div><div class="report-total net"><span>Pagamentos marcados</span><strong>${money(paid)}</strong></div></div>
-            ${table(["Funcionário", "Dias", "Diárias", "Adiantamentos", "Saldo", "Chave Pix", "Status", "Ações"], rows, "Registre presenças para calcular o fechamento deste período.")}`
+            <div class="attendance-breakdowns"><div class="attendance-breakdown"><strong>Turnos no período</strong><div class="category-chips">${categoryChips(periodAttendances, "shift", workShifts)}</div></div><div class="attendance-breakdown"><strong>Alocações no período</strong><div class="category-chips">${categoryChips(periodAttendances, "allocation", workAllocations)}</div></div></div>
+            ${table(["Funcionário", "Dias", "Turnos", "Alocações", "Diárias", "Adiantamentos", "Saldo", "Chave Pix", "Status", "Ações"], rows, "Registre presenças para calcular o fechamento deste período.")}`
           : '<div class="empty-state"><strong>Escolha a data final</strong><span>O fechamento e os PDFs ficam disponíveis depois que você selecionar as duas datas.</span></div>';
         return `${heading("FECHAMENTO DA EQUIPE", "Pagamentos por período", "Confira quem trabalhou, copie a chave Pix e marque as transferências que já realizou.", pdfActions)}
           <section class="panel"><div class="period-selection">${paymentCalendar()}<div class="period-info"><div class="date-summary"><span>Período selecionado</span><strong>${rangeLabel}</strong></div><p class="period-instruction">${instruction}</p><button class="btn btn-light" type="button" data-action="current-week">Selecionar esta semana</button><div class="date-summary"><span>Presenças no período</span><strong>${period.rows.reduce((sum, row) => sum + row.days, 0)}</strong></div></div></div>
@@ -626,10 +796,11 @@
             return;
         }
 
+        const periodAttendances = state.attendances.filter((item) => item.date >= period.start && item.date <= period.end);
         const dayRows = new Map();
-        state.attendances.filter((item) => item.date >= period.start && item.date <= period.end).forEach((item) => {
+        periodAttendances.forEach((item) => {
             const key = `${item.date}|${item.employeeId}`;
-            dayRows.set(key, { date: item.date, employeeId: item.employeeId, earned: Number(item.rate), advanced: 0 });
+            dayRows.set(key, { date: item.date, employeeId: item.employeeId, earned: Number(item.rate), advanced: 0, shift: item.shift, allocation: item.allocation });
         });
         state.advances.filter((item) => item.date >= period.start && item.date <= period.end).forEach((item) => {
             const key = `${item.date}|${item.employeeId}`;
@@ -639,19 +810,21 @@
         });
         const detailRows = [...dayRows.values()]
             .sort((a, b) => a.date.localeCompare(b.date) || employeeName(a.employeeId).localeCompare(employeeName(b.employeeId), "pt-BR"))
-            .map((row) => `<tr><td>${escapeHtml(dateLabel(row.date))}</td><td>${escapeHtml(employeeName(row.employeeId))}</td><td>${escapeHtml(money(row.earned))}</td><td>${escapeHtml(money(row.advanced))}</td><td>${escapeHtml(money(row.earned - row.advanced))}</td></tr>`)
+            .map((row) => `<tr><td>${escapeHtml(dateLabel(row.date))}</td><td>${escapeHtml(employeeName(row.employeeId))}</td><td>${escapeHtml(row.shift ? shiftLabel(row.shift) : "—")}</td><td>${escapeHtml(row.allocation ? allocationLabel(row.allocation) : "—")}</td><td>${escapeHtml(money(row.earned))}</td><td>${escapeHtml(money(row.advanced))}</td><td>${escapeHtml(money(row.earned - row.advanced))}</td></tr>`)
             .join("");
         const summaryRows = period.rows.slice().sort((a, b) => employeeName(a.employeeId).localeCompare(employeeName(b.employeeId), "pt-BR"))
             .map((row) => {
               const payment = state.payments.find((item) => item.employeeId === row.employeeId && item.periodStart === period.start && item.periodEnd === period.end);
-              return `<tr><td>${escapeHtml(employeeName(row.employeeId))}</td><td>${row.days}</td><td>${escapeHtml(money(row.earned))}</td><td>${escapeHtml(money(row.advanced))}</td><td>${escapeHtml(money(row.earned - row.advanced))}</td><td>${payment ? `Pago em ${escapeHtml(dateLabel(payment.paidAt))}` : "Pendente"}</td></tr>`;
+              const shifts = employeeCategorySummary(periodAttendances, row.employeeId, "shift", workShifts);
+              const allocations = employeeCategorySummary(periodAttendances, row.employeeId, "allocation", workAllocations);
+              return `<tr><td>${escapeHtml(employeeName(row.employeeId))}</td><td>${row.days}</td><td>${escapeHtml(shifts)}</td><td>${escapeHtml(allocations)}</td><td>${escapeHtml(money(row.earned))}</td><td>${escapeHtml(money(row.advanced))}</td><td>${escapeHtml(money(row.earned - row.advanced))}</td><td>${payment ? `Pago em ${escapeHtml(dateLabel(payment.paidAt))}` : "Pendente"}</td></tr>`;
             })
             .join("");
         const earned = period.rows.reduce((sum, row) => sum + row.earned, 0);
         const advanced = period.rows.reduce((sum, row) => sum + row.advanced, 0);
         const paid = state.payments.filter((item) => item.periodStart === period.start && item.periodEnd === period.end)
             .reduce((sum, item) => sum + Number(item.amount), 0);
-        const emptyRow = '<tr><td class="empty" colspan="5">Nenhum lançamento encontrado neste período.</td></tr>';
+        const emptyRow = '<tr><td class="empty" colspan="7">Nenhum lançamento encontrado neste período.</td></tr>';
 
         printWindow.document.open();
         printWindow.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Fechamento semanal</title><style>
@@ -667,8 +840,8 @@
             @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
         </style></head><body><h1>Fechamento da equipe</h1><p class="subtitle">Resumo de presenças, adiantamentos e pagamentos da equipe.</p>
         <div class="period">Período: ${escapeHtml(dateLabel(period.start))} a ${escapeHtml(dateLabel(period.end))}</div><div class="rule"></div>
-        <table><thead><tr><th>Data</th><th>Funcionário</th><th>Diária</th><th>Adiantamentos</th><th>Saldo do dia</th></tr></thead><tbody>${detailRows || emptyRow}</tbody></table>
-        <h2>Resumo por funcionário</h2><table><thead><tr><th>Funcionário</th><th>Diárias</th><th>Total em diárias</th><th>Adiantamentos</th><th>A pagar</th><th>Status</th></tr></thead><tbody>${summaryRows || '<tr><td class="empty" colspan="6">Nenhum funcionário com lançamentos neste período.</td></tr>'}</tbody></table>
+        <table><thead><tr><th>Data</th><th>Funcionário</th><th>Turno</th><th>Alocação</th><th>Diária</th><th>Adiantamentos</th><th>Saldo do dia</th></tr></thead><tbody>${detailRows || emptyRow}</tbody></table>
+        <h2>Resumo por funcionário</h2><table><thead><tr><th>Funcionário</th><th>Diárias</th><th>Turnos</th><th>Alocações</th><th>Total em diárias</th><th>Adiantamentos</th><th>A pagar</th><th>Status</th></tr></thead><tbody>${summaryRows || '<tr><td class="empty" colspan="8">Nenhum funcionário com lançamentos neste período.</td></tr>'}</tbody></table>
         <div class="totals"><div class="total"><span>Total em diárias</span><strong>${escapeHtml(money(earned))}</strong></div><div class="total"><span>Adiantamentos</span><strong>${escapeHtml(money(advanced))}</strong></div><div class="total"><span>Total líquido</span><strong>${escapeHtml(money(earned - advanced))}</strong></div><div class="total"><span>Pagamentos marcados</span><strong>${escapeHtml(money(paid))}</strong></div></div>
         <div class="footer">Gerado em ${escapeHtml(dateLabel(today()))} · Relatório de controle; confirme transferências no aplicativo do banco.</div>
         <script>window.addEventListener('load',()=>setTimeout(()=>window.print(),200));<\/script></body></html>`);
@@ -685,9 +858,9 @@
         const rows = state.attendances
           .filter((item) => item.date >= period.start && item.date <= period.end)
           .sort((a, b) => a.date.localeCompare(b.date) || employeeName(a.employeeId).localeCompare(employeeName(b.employeeId), "pt-BR"))
-          .map((item) => `<tr><td>${escapeHtml(dateLabel(item.date))}</td><td>${escapeHtml(employeeName(item.employeeId))}</td></tr>`)
+          .map((item) => `<tr><td>${escapeHtml(dateLabel(item.date))}</td><td>${escapeHtml(employeeName(item.employeeId))}</td><td>${escapeHtml(shiftLabel(item.shift))}</td><td>${escapeHtml(allocationLabel(item.allocation))}</td></tr>`)
           .join("");
-        const emptyRow = '<tr><td class="empty" colspan="2">Nenhuma presença registrada neste período.</td></tr>';
+        const emptyRow = '<tr><td class="empty" colspan="4">Nenhuma presença registrada neste período.</td></tr>';
 
         printWindow.document.open();
         printWindow.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Lista de presenças</title><style>
@@ -700,7 +873,7 @@
           @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
         </style></head><body><h1>Lista de presenças</h1>
         <p class="period">Período: ${escapeHtml(dateLabel(period.start))} a ${escapeHtml(dateLabel(period.end))}</p><div class="rule"></div>
-        <table><thead><tr><th>Data</th><th>Nome</th></tr></thead><tbody>${rows || emptyRow}</tbody></table>
+        <table><thead><tr><th>Data</th><th>Nome</th><th>Turno</th><th>Alocação</th></tr></thead><tbody>${rows || emptyRow}</tbody></table>
         <script>window.addEventListener('load',()=>setTimeout(()=>window.print(),200));<\/script></body></html>`);
         printWindow.document.close();
       }
@@ -844,19 +1017,23 @@
       }
       function attendanceModal() {
         if (!state.employees.length) { showToast("Cadastre um funcionário antes de lançar presenças."); currentPage = "equipe"; render(); return; }
-        showModal("Lançar presença", "Registre a data e o valor da diária deste funcionário.", `
+        showModal("Lançar presença", "Registre a data, o turno, a alocação e o valor da diária deste funcionário.", `
           <div class="field"><label for="attendance-date">Data</label><input id="attendance-date" name="date" type="date" required value="${today()}"></div>
+          <div class="field"><label for="attendance-shift">Turno</label><select id="attendance-shift" name="shift" required>${workShiftOptions()}</select></div>
           ${employeePickerMarkup("attendance-employee", "Funcionário")}
+          <div class="field"><label for="attendance-allocation">Alocação</label><select id="attendance-allocation" name="allocation" required>${workAllocationOptions()}</select></div>
           <div class="field full"><label for="attendance-rate">Valor da diária (R$)</label><input id="attendance-rate" name="rate" type="number" min="0.01" step="0.01" required></div>`, async (formData) => {
           const employee = state.employees.find((item) => item.id === formData.get("employeeId"));
           const date = String(formData.get("date") || "");
           const rate = Number(formData.get("rate"));
-          if (!employee || !date || !Number.isFinite(rate) || rate <= 0) { showToast("Confira os dados da presença."); return false; }
+          const shift = String(formData.get("shift") || "");
+          const allocation = String(formData.get("allocation") || "");
+          if (!employee || !date || !workShifts.some((item) => item.value === shift) || !workAllocations.some((item) => item.value === allocation) || !Number.isFinite(rate) || rate <= 0) { showToast("Confira o funcionário, turno, alocação e diária."); return false; }
           if (state.attendances.some((item) => item.employeeId === employee.id && item.date === date)) { showToast("Esta presença já foi lançada para essa pessoa e data."); return false; }
           if (!confirmPaidPeriodChange(employee.id, date, "Lançar esta presença")) return false;
-          const record = { id: uid(), employeeId: employee.id, date, rate };
+          const record = { id: uid(), employeeId: employee.id, date, rate, shift, allocation };
           state.attendances.push(record);
-          await persist("Presença registrada.", [createAuditEvent("attendance_added", "attendance", record.id, employee.id, { date, rate })]);
+          await persist("Presença registrada.", [createAuditEvent("attendance_added", "attendance", record.id, employee.id, { date, rate, shift, allocation })]);
           render();
           return true;
         });
@@ -872,18 +1049,20 @@
           const alreadyPresent = state.attendances.some((item) => item.employeeId === employee.id && item.date === today());
           return `<div class="bulk-row ${alreadyPresent ? "unavailable" : ""}" data-bulk-row data-name="${escapeHtml(employee.name.toLocaleLowerCase("pt-BR"))}" data-employee-id="${escapeHtml(employee.id)}">
             <input type="checkbox" name="employeeId" value="${escapeHtml(employee.id)}" aria-label="Selecionar ${escapeHtml(employee.name)}" ${alreadyPresent ? "disabled" : ""}>
-            <div><div class="bulk-person-name">${escapeHtml(employee.name)}</div><span class="bulk-status" data-bulk-status>${alreadyPresent ? "Presença já lançada hoje" : "Disponível para lançamento"}</span></div>
+            <div><div class="bulk-person-name">${escapeHtml(employee.name)}</div><span class="bulk-status" data-bulk-status>${alreadyPresent ? "Presença já lançada hoje" : "Disponível para lançamento"}</span><select class="bulk-allocation" id="bulk-allocation-${escapeHtml(employee.id)}" data-bulk-allocation aria-label="Alocação de ${escapeHtml(employee.name)}" ${alreadyPresent ? "disabled" : ""}>${workAllocationOptions()}</select></div>
             <div class="field"><label for="bulk-rate-${escapeHtml(employee.id)}">Diária (R$)</label><input id="bulk-rate-${escapeHtml(employee.id)}" data-bulk-rate type="number" min="0.01" step="0.01" value="${Number(employee.rate).toFixed(2)}" ${alreadyPresent ? "disabled" : ""}></div>
           </div>`;
         }).join("");
-        showModal("Lançamento em lote", "Selecione quem trabalhou. Cada diária pode ser ajustada antes de salvar.", `
+        showModal("Lançamento em lote", "Selecione quem trabalhou, informe o turno e a alocação de cada pessoa.", `
           <div class="field full"><label for="bulk-date">Data do trabalho</label><input id="bulk-date" name="date" type="date" required value="${today()}"></div>
+          <div class="field full"><label for="bulk-shift">Turno deste lançamento</label><select id="bulk-shift" name="shift" required>${workShiftOptions()}</select></div>
           <div class="field full"><label for="bulk-search">Filtrar funcionários</label><input id="bulk-search" type="search" placeholder="Digite um nome..."></div>
           <div class="bulk-tools full"><div class="actions"><button class="text-button" type="button" data-bulk-select>Selecionar visíveis</button><button class="text-button" type="button" data-bulk-clear>Limpar seleção</button></div><span class="bulk-count" data-bulk-count role="status">0 selecionados</span></div>
           <div class="bulk-list">${employeeRows}</div>`, async (formData) => {
           const date = String(formData.get("date") || "");
+          const shift = String(formData.get("shift") || "");
           const selectedIds = [...new Set(formData.getAll("employeeId").map(String))];
-          if (!date || !selectedIds.length) { showToast("Selecione ao menos um funcionário."); return false; }
+          if (!date || !workShifts.some((item) => item.value === shift) || !selectedIds.length) { showToast("Selecione a data, o turno e ao menos um funcionário."); return false; }
           const selectedEmployees = selectedIds.map((id) => employees.find((employee) => employee.id === id)).filter(Boolean);
           if (selectedEmployees.some((employee) => state.attendances.some((item) => item.employeeId === employee.id && item.date === date))) {
             showToast("Uma ou mais presenças já existem nessa data. Atualize a seleção e tente novamente.");
@@ -893,13 +1072,16 @@
             id: uid(),
             employeeId: employee.id,
             date,
-            rate: Number(document.getElementById(`bulk-rate-${employee.id}`).value)
+            rate: Number(document.getElementById(`bulk-rate-${employee.id}`).value),
+            shift,
+            allocation: document.getElementById(`bulk-allocation-${employee.id}`).value
           }));
           if (records.some((item) => !Number.isFinite(item.rate) || item.rate <= 0)) { showToast("Confira o valor da diária de cada pessoa selecionada."); return false; }
+          if (records.some((item) => !workAllocations.some((option) => option.value === item.allocation))) { showToast("Selecione a alocação de cada funcionário marcado."); return false; }
           const recordsInPaidPeriods = records.filter((item) => paidPeriodsFor(item.employeeId, item.date).length);
           if (recordsInPaidPeriods.length && !confirm(`Este lançamento altera um período já marcado como pago para ${recordsInPaidPeriods.length} funcionário${recordsInPaidPeriods.length === 1 ? "" : "s"}. A alteração será registrada no histórico. Deseja continuar?`)) return false;
           state.attendances.push(...records);
-          const auditEvents = records.map((item) => createAuditEvent("attendance_added", "attendance", item.id, item.employeeId, { date: item.date, rate: item.rate }));
+          const auditEvents = records.map((item) => createAuditEvent("attendance_added", "attendance", item.id, item.employeeId, { date: item.date, rate: item.rate, shift: item.shift, allocation: item.allocation }));
           await persist(`${records.length} presença${records.length === 1 ? "" : "s"} registrada${records.length === 1 ? "" : "s"}.`, auditEvents);
           render();
           return true;
@@ -917,10 +1099,12 @@
           list.querySelectorAll("[data-bulk-row]").forEach((row) => {
             const checkbox = row.querySelector('input[type="checkbox"]');
             const rate = row.querySelector("[data-bulk-rate]");
+            const allocation = row.querySelector("[data-bulk-allocation]");
             const status = row.querySelector("[data-bulk-status]");
             const alreadyPresent = state.attendances.some((item) => item.employeeId === row.dataset.employeeId && item.date === dateInput.value);
             checkbox.disabled = alreadyPresent;
             rate.disabled = alreadyPresent;
+            allocation.disabled = alreadyPresent;
             row.classList.toggle("unavailable", alreadyPresent);
             status.textContent = alreadyPresent ? "Presença já lançada nesta data" : "Disponível para lançamento";
             if (alreadyPresent) checkbox.checked = false;
@@ -978,8 +1162,15 @@
         refreshEmployees();
       }
       async function persist(successMessage, auditEvents = []) {
+        if (!user || !activeCompanyId) {
+          showToast("A sessão ou a empresa mudou. Recarregue antes de salvar.");
+          return false;
+        }
         pendingAuditEvents.push(...auditEvents);
         pendingSaveCount += 1;
+        const saveContext = { userId: user.id, companyId: activeCompanyId, generation: authGeneration };
+        const snapshot = JSON.parse(JSON.stringify(state));
+        const eventsToSend = pendingAuditEvents.slice();
         localCacheSaved = false;
         try {
           saveLocalCache(true);
@@ -988,14 +1179,15 @@
           console.error("Não foi possível salvar o cache local:", error);
         }
         const task = saveQueue.then(async () => {
+          if (!isCurrentAuthContext(saveContext.userId, saveContext.generation) || activeCompanyId !== saveContext.companyId) return false;
           setSyncStatus("saving");
-          const snapshot = JSON.parse(JSON.stringify(state));
-          const eventsToSend = pendingAuditEvents.slice();
           const { error } = await client.rpc("save_diaria_state", {
+            p_company_id: saveContext.companyId,
             p_state: toDatabaseState(snapshot),
             p_audit_events: toDatabaseAuditEvents(eventsToSend)
           });
           if (error) throw error;
+          if (!isCurrentAuthContext(saveContext.userId, saveContext.generation) || activeCompanyId !== saveContext.companyId) return false;
           pendingLocalRestore = null;
           const sentIds = new Set(eventsToSend.map((event) => event.id));
           pendingAuditEvents = pendingAuditEvents.filter((event) => !sentIds.has(event.id));
@@ -1013,21 +1205,25 @@
           showToast(successMessage);
           return true;
         }).catch((error) => {
-          setSyncStatus("error");
+          if (isCurrentAuthContext(saveContext.userId, saveContext.generation)) setSyncStatus("error");
           throw error;
         });
         saveQueue = task.catch(() => {});
         try {
           return await task;
         } catch (error) {
+          if (!isCurrentAuthContext(saveContext.userId, saveContext.generation)) return false;
           console.error("Falha ao salvar no Supabase:", error);
           showToast(localCacheSaved
             ? "Falha ao sincronizar. A cópia local foi mantida; use Tentar novamente."
             : "Falha ao sincronizar e salvar a cópia local. Não feche esta página; tente novamente.");
           return false;
         } finally {
-          pendingSaveCount = Math.max(0, pendingSaveCount - 1);
-          if (pendingSaveCount === 0 && currentSyncStatus === "synced") {
+          if (isCurrentAuthContext(saveContext.userId, saveContext.generation)) {
+            pendingSaveCount = Math.max(0, pendingSaveCount - 1);
+            updateCompanyControls();
+          }
+          if (isCurrentAuthContext(saveContext.userId, saveContext.generation) && pendingSaveCount === 0 && currentSyncStatus === "synced") {
             try {
               saveLocalCache(false);
               localCacheSaved = true;
@@ -1042,7 +1238,7 @@
       function toDatabaseState(snapshot) {
         return {
           employees: snapshot.employees.map((item) => ({ id: item.id, name: item.name, rate: item.rate, pix_key: item.pixKey || "", pix_key_type: item.pixKeyType || "" })),
-          attendances: snapshot.attendances.map((item) => ({ id: item.id, employee_id: item.employeeId, date: item.date, rate: item.rate })),
+          attendances: snapshot.attendances.map((item) => ({ id: item.id, employee_id: item.employeeId, date: item.date, rate: item.rate, shift: item.shift || null, allocation: item.allocation || null })),
           advances: snapshot.advances.map((item) => ({ id: item.id, employee_id: item.employeeId, date: item.date, amount: item.amount, note: item.note || "" })),
           payments: snapshot.payments.map((item) => ({ id: item.id, employee_id: item.employeeId, period_start: item.periodStart, period_end: item.periodEnd, amount: item.amount, paid_at: item.paidAt }))
         };
@@ -1059,18 +1255,28 @@
         }));
       }
       function saveLocalCache(syncPending) {
-        localStorage.setItem(`${CACHE_KEY}:${user?.id || "anonymous"}`, JSON.stringify({
-          version: 2,
-          ownerId: user?.id || "",
+        if (!user || !activeCompanyId) throw new Error("Não há empresa ativa para salvar o cache local.");
+        localStorage.setItem(`${CACHE_KEY}:${user.id}:${activeCompanyId}`, JSON.stringify({
+          version: 3,
+          ownerId: user.id,
+          companyId: activeCompanyId,
           syncPending,
           state,
           pendingAuditEvents
         }));
       }
-      function readPendingLocalCache() {
+      function readPendingLocalCache(companyId) {
         try {
-          const cached = JSON.parse(localStorage.getItem(`${CACHE_KEY}:${user?.id || "anonymous"}`) || "null");
-          if (cached?.version !== 2 || !cached.syncPending || cached.ownerId !== user?.id) return null;
+          const scopedCache = JSON.parse(localStorage.getItem(`${CACHE_KEY}:${user.id}:${companyId}`) || "null");
+          let cached = scopedCache;
+          if (scopedCache?.version === 3 && scopedCache.ownerId === user.id && scopedCache.companyId === companyId) {
+            if (!scopedCache.syncPending) return null;
+          } else {
+            const company = companies.find((item) => item.id === companyId);
+            if (!company?.is_default) return null;
+            cached = JSON.parse(localStorage.getItem(`${CACHE_KEY}:${user.id}`) || "null");
+            if (cached?.version !== 2 || !cached.syncPending || cached.ownerId !== user.id) return null;
+          }
           const cachedState = cached.state;
           if (!cachedState || !["employees", "attendances", "advances", "payments", "auditEvents"].every((key) => Array.isArray(cachedState[key]))) return null;
           return {
@@ -1110,20 +1316,51 @@
         showToast("Cópia local descartada; os dados do Supabase foram mantidos.");
         render();
       }
-      async function loadData() {
+      async function loadCompaniesAndData() {
+        const loadingUserId = user?.id;
+        const loadingGeneration = authGeneration;
+        if (!loadingUserId) return;
+        const { data, error } = await client.from("companies").select("id,name,is_default").order("is_default", { ascending: false }).order("name");
+        if (!isCurrentAuthContext(loadingUserId, loadingGeneration)) return;
+        if (error) throw error;
+        companies = data || [];
+        if (!companies.length) {
+          const created = await client.from("companies").insert([
+            { owner_id: loadingUserId, name: "CAMILO", is_default: true },
+            { owner_id: loadingUserId, name: "SUALOG", is_default: false }
+          ]).select("id,name,is_default");
+          if (created.error) throw created.error;
+          if (!isCurrentAuthContext(loadingUserId, loadingGeneration)) return;
+          companies = created.data || [];
+        }
+        const preferredId = localStorage.getItem(`diaria-active-company:${loadingUserId}`);
+        const selected = companies.find((item) => item.id === preferredId) || companies.find((item) => item.is_default) || companies[0];
+        if (!selected) throw new Error("Nenhuma empresa está disponível para esta conta.");
+        await loadData(selected.id);
+      }
+      async function loadData(companyId = activeCompanyId) {
+        const loadingUserId = user?.id;
+        const loadingGeneration = authGeneration;
+        const selectedCompany = companies.find((item) => item.id === companyId);
+        if (!loadingUserId || !selectedCompany) throw new Error("Selecione uma empresa válida.");
+        activeCompanyId = selectedCompany.id;
+        const loadingCompanyId = activeCompanyId;
+        localStorage.setItem(`diaria-active-company:${loadingUserId}`, loadingCompanyId);
+        clearCompanyState();
         setSyncStatus("idle");
-        pendingLocalRestore = readPendingLocalCache();
+        pendingLocalRestore = readPendingLocalCache(activeCompanyId);
         document.getElementById("content").innerHTML = '<section class="panel"><div class="empty"><strong>Carregando seus dados...</strong>Conectando ao Supabase.</div></section>';
         const [employees, attendances, advances, payments, auditEvents] = await Promise.all([
-          client.from("employees").select("id,name,rate,pix_key,pix_key_type"),
-          client.from("attendances").select("id,employee_id,date,rate"),
-          client.from("advances").select("id,employee_id,date,amount,note"),
-          client.from("weekly_payments").select("id,employee_id,period_start,period_end,amount,paid_at"),
-          client.from("activity_log").select("id,event_type,entity_type,entity_id,employee_id,event_at,details").order("event_at", { ascending: false }).limit(100)
+          client.from("employees").select("id,name,rate,pix_key,pix_key_type").eq("company_id", loadingCompanyId),
+          client.from("attendances").select("id,employee_id,date,rate,shift,allocation").eq("company_id", loadingCompanyId),
+          client.from("advances").select("id,employee_id,date,amount,note").eq("company_id", loadingCompanyId),
+          client.from("weekly_payments").select("id,employee_id,period_start,period_end,amount,paid_at").eq("company_id", loadingCompanyId),
+          client.from("activity_log").select("id,event_type,entity_type,entity_id,employee_id,event_at,details").eq("company_id", loadingCompanyId).order("event_at", { ascending: false }).limit(100)
         ]);
+        if (!isCurrentAuthContext(loadingUserId, loadingGeneration) || activeCompanyId !== loadingCompanyId) return;
         for (const result of [employees, attendances, advances, payments, auditEvents]) if (result.error) throw result.error;
         state.employees = employees.data.map((item) => ({ id: item.id, name: item.name, rate: Number(item.rate), pixKey: item.pix_key || "", pixKeyType: item.pix_key_type || "" }));
-        state.attendances = attendances.data.map((item) => ({ id: item.id, employeeId: item.employee_id, date: item.date, rate: Number(item.rate) }));
+        state.attendances = attendances.data.map((item) => ({ id: item.id, employeeId: item.employee_id, date: item.date, rate: Number(item.rate), shift: item.shift || "", allocation: item.allocation || "" }));
         state.advances = advances.data.map((item) => ({ id: item.id, employeeId: item.employee_id, date: item.date, amount: Number(item.amount), note: item.note || "" }));
         state.payments = payments.data.map((item) => ({ id: item.id, employeeId: item.employee_id, periodStart: item.period_start, periodEnd: item.period_end, amount: Number(item.amount), paidAt: item.paid_at }));
         state.auditEvents = auditEvents.data.map((item) => ({
@@ -1152,7 +1389,8 @@
         render();
       }
       function renderAuth(message = "") {
-        document.getElementById("content").innerHTML = `${heading("ACESSO SEGURO", "Entre na sua conta", "Seus dados ficam protegidos e isolados por usuário.")}<section class="auth-wrap"><div class="auth-card"><h2>Bem-vindo</h2><p>Entre com sua conta Supabase ou crie uma conta para começar a cadastrar a equipe.</p>${message ? `<div class="field-hint" role="status">${escapeHtml(message)}</div>` : ""}<form id="auth-form"><div class="field"><label for="auth-email">E-mail</label><input id="auth-email" name="email" type="email" autocomplete="username" required></div><div class="field"><label for="auth-password">Senha</label><input id="auth-password" name="password" type="password" autocomplete="current-password" minlength="8" required></div><div class="auth-actions"><button class="btn btn-primary" type="submit" data-auth="login">Entrar</button><button class="btn btn-light" type="submit" data-auth="signup">Criar conta</button></div></form></div></section>`;
+        document.getElementById("sign-out").hidden = !user;
+        document.getElementById("content").innerHTML = `${heading("ACESSO SEGURO", "Entre na sua conta", "Seus dados ficam protegidos e separados por empresa.")}<section class="auth-wrap"><div class="auth-card"><h2>Bem-vindo</h2><p>Entre com sua conta Supabase ou crie uma conta para começar a cadastrar a equipe.</p>${message ? `<div class="field-hint" role="status">${escapeHtml(message)}</div>` : ""}<form id="auth-form"><div class="field"><label for="auth-email">E-mail</label><input id="auth-email" name="email" type="email" autocomplete="username" required></div><div class="field"><label for="auth-password">Senha</label><input id="auth-password" name="password" type="password" autocomplete="current-password" minlength="8" required></div><div class="auth-actions"><button class="btn btn-primary" type="submit" data-auth="login">Entrar</button><button class="btn btn-light" type="submit" data-auth="signup">Criar conta</button></div></form></div></section>`;
         document.getElementById("auth-form").addEventListener("submit", async (event) => {
           event.preventDefault();
           const form = event.currentTarget;
@@ -1167,13 +1405,17 @@
               : await client.auth.signInWithPassword({ email, password });
             if (result.error) throw result.error;
             if (!result.data.session) { renderAuth("Conta criada. Confirme seu e-mail e depois entre."); return; }
-            user = result.data.user;
-            await loadData();
+            resetAuthContext(result.data.user);
+            await loadCompaniesAndData();
           } catch (error) {
             console.error("Falha na autenticação:", error);
             renderAuth(error.message || "Não foi possível entrar. Verifique os dados e tente novamente.");
           }
         });
+      }
+      function renderConnectionFailure(error) {
+        document.getElementById("content").innerHTML = `${heading("ERRO DE CONEXÃO", "Não foi possível carregar os dados", "Verifique se o arquivo SQL foi executado e se a conexão está correta.")}<section class="panel"><div class="empty"><strong>${escapeHtml(error.message || "Falha na conexão.")}</strong><button class="btn btn-light" type="button" id="retry">Tentar novamente</button></div></section>`;
+        document.getElementById("retry").addEventListener("click", initialize);
       }
       async function initialize() {
         renderNav();
@@ -1181,17 +1423,25 @@
           document.getElementById("content").innerHTML = `${heading("ERRO DE CONEXÃO", "Supabase indisponível", "O SDK não carregou. Verifique a conexão com a internet e atualize a página.")}`;
           return;
         }
+        let initializationContext = null;
         try {
+          if (authSubscription) {
+            authSubscription.unsubscribe();
+            authSubscription = null;
+          }
           client = window.supabase.createClient(config.url, config.anonKey);
+          listenForAuthChanges();
           const { data, error } = await client.auth.getSession();
           if (error) throw error;
-          user = data.session?.user || null;
+          const sessionUser = data.session?.user || null;
+          if ((sessionUser?.id || null) !== (user?.id || null)) resetAuthContext(sessionUser);
+          initializationContext = { userId: user?.id, generation: authGeneration };
           if (!user) { renderAuth(); return; }
-          await loadData();
+          await loadCompaniesAndData();
         } catch (error) {
+          if (initializationContext && !isCurrentAuthContext(initializationContext.userId, initializationContext.generation)) return;
           console.error("Falha ao conectar ao Supabase:", error);
-          document.getElementById("content").innerHTML = `${heading("ERRO DE CONEXÃO", "Não foi possível carregar os dados", "Verifique se o arquivo SQL foi executado e se a conexão está correta.")}<section class="panel"><div class="empty"><strong>${escapeHtml(error.message || "Falha na conexão.")}</strong><button class="btn btn-light" type="button" id="retry">Tentar novamente</button></div></section>`;
-          document.getElementById("retry").addEventListener("click", initialize);
+          renderConnectionFailure(error);
         }
       }
       function bindContent() {
@@ -1271,7 +1521,7 @@
           if (!record || !confirm("Excluir esta presença?")) return;
           if (!confirmPaidPeriodChange(record.employeeId, record.date, "Excluir esta presença")) return;
           state.attendances = state.attendances.filter((item) => item.id !== record.id);
-          await persist("Presença excluída.", [createAuditEvent("attendance_deleted", "attendance", record.id, record.employeeId, { date: record.date, rate: record.rate })]);
+          await persist("Presença excluída.", [createAuditEvent("attendance_deleted", "attendance", record.id, record.employeeId, { date: record.date, rate: record.rate, shift: record.shift, allocation: record.allocation })]);
           render();
         }));
         document.querySelectorAll("[data-delete-advance]").forEach((element) => element.addEventListener("click", async () => {
@@ -1322,18 +1572,15 @@
         if (currentSyncStatus === "error" && !confirm("Há alterações que ainda não foram sincronizadas. Sair agora pode descartá-las neste navegador. Deseja sair mesmo assim?")) return;
         event.currentTarget.disabled = true;
         const signedOutUserId = user?.id || "anonymous";
+        const signedOutCompanyId = activeCompanyId;
         try {
           const { error } = await client.auth.signOut();
           if (error) throw error;
-          user = null;
-          state.employees = [];
-          state.attendances = [];
-          state.advances = [];
-          state.payments = [];
-          state.auditEvents = [];
-          pendingAuditEvents = [];
-          pendingLocalRestore = null;
-          try { localStorage.removeItem(`${CACHE_KEY}:${signedOutUserId}`); }
+          resetAuthContext(null);
+          try {
+            if (signedOutCompanyId) localStorage.removeItem(`${CACHE_KEY}:${signedOutUserId}:${signedOutCompanyId}`);
+            localStorage.removeItem(`${CACHE_KEY}:${signedOutUserId}`);
+          }
           catch (cacheError) { console.error("Não foi possível limpar o cache local ao sair:", cacheError); }
           setSyncStatus("idle");
           currentPage = "inicio";
@@ -1349,6 +1596,9 @@
       document.getElementById("retry-sync").addEventListener("click", async () => {
         if (currentSyncStatus === "saving") return;
         await retrySync();
+      });
+      document.getElementById("company-picker").addEventListener("change", (event) => {
+        switchCompany(event.currentTarget.value);
       });
       document.addEventListener("keydown", (event) => {
         if (event.key === "Escape") document.getElementById("modal-root").innerHTML = "";
