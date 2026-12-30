@@ -136,23 +136,22 @@
     .search-field { min-width: 210px; flex: 1; }
     .date-summary { display: flex; min-height: 42px; flex: 1 1 100%; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 13px; border: 1px solid #e8ecff; border-radius: 9px; color: #58667d; background: #f6f8ff; font-size: 11px; }
     .date-summary strong { color: #344aaf; font-size: 12px; }
-    .period-selection { display: grid; grid-template-columns: minmax(280px, 390px) minmax(220px, 1fr); align-items: start; gap: 18px; padding: 16px 18px; border-bottom: 1px solid var(--line); }
+    .period-selection { display: grid; grid-template-columns: minmax(240px, 300px) minmax(220px, 1fr); align-items: start; gap: 18px; padding: 16px 18px; border-bottom: 1px solid var(--line); }
     .calendar-section { display: grid; gap: 8px; }
-    .calendar-toggle { justify-self: start; }
-    .calendar-card { padding: 13px; border: 1px solid var(--line); border-radius: 11px; background: #fff; }
-    .calendar-header { display: grid; grid-template-columns: 34px 1fr 34px; align-items: center; gap: 8px; margin-bottom: 10px; text-align: center; }
-    .calendar-month { font-size: 12px; font-weight: 800; text-transform: capitalize; }
-    .calendar-nav { width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 8px; color: #4a5870; background: #fff; font-size: 18px; line-height: 1; }
+    .calendar-card { padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+    .calendar-header { display: grid; grid-template-columns: 26px 1fr 26px; align-items: center; gap: 5px; margin-bottom: 6px; text-align: center; }
+    .calendar-month { font-size: 10px; font-weight: 800; text-transform: capitalize; }
+    .calendar-nav { width: 24px; height: 24px; border: 1px solid var(--line); border-radius: 7px; color: #4a5870; background: #fff; font-size: 16px; line-height: 1; }
     .calendar-nav:hover { background: #f5f7fb; }
-    .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
-    .calendar-weekday { padding: 5px 0; color: #8691a3; font-size: 9px; font-weight: 750; text-align: center; }
-    .calendar-day { position: relative; display: flex; min-width: 0; height: 39px; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border: 1px solid transparent; border-radius: 8px; color: #40506a; background: transparent; font-size: 11px; }
+    .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+    .calendar-weekday { padding: 3px 0; color: #8691a3; font-size: 8px; font-weight: 750; text-align: center; }
+    .calendar-day { position: relative; display: flex; min-width: 0; height: 30px; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border: 1px solid transparent; border-radius: 7px; color: #40506a; background: transparent; font-size: 9px; }
     .calendar-day:hover { border-color: #cbd3ff; background: #f6f7ff; }
     .calendar-day.other-month { color: #b7bfcc; }
     .calendar-day.has-presence { color: #126d58; background: #e8f7f1; }
     .calendar-day.in-range { background: #eef0ff; }
     .calendar-day.selected { border-color: var(--blue); color: #fff; background: var(--blue); }
-    .presence-count { font-size: 8px; font-weight: 800; line-height: 1; }
+    .presence-count { font-size: 7px; font-weight: 800; line-height: 1; }
     .calendar-day.selected .presence-count { color: #fff; }
     .calendar-legend { display: flex; align-items: center; gap: 6px; margin-top: 9px; color: var(--muted); font-size: 10px; }
     .calendar-legend-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
@@ -241,7 +240,7 @@
       .report-totals { margin-right: 13px; margin-left: 13px; }
       .attendance-breakdowns { margin-right: 13px; margin-left: 13px; }
       .period-selection { grid-template-columns: 1fr; padding: 13px; }
-      .calendar-card { width: 100%; max-width: 390px; margin: 0 auto; }
+      .calendar-card { width: 100%; max-width: 300px; margin: 0 auto; }
     }
     @media (max-width: 390px) {
       .stats { gap: 9px; }
@@ -341,7 +340,6 @@
       let selectingPayrollEnd = false;
       let calendarMonth = parseDate(today());
       calendarMonth.setDate(1);
-      let calendarCollapsed = true;
       let toastTimer;
       let saveQueue = Promise.resolve();
       let pendingAuditEvents = [];
@@ -604,7 +602,7 @@
           return `<button class="${classes.join(" ")}" type="button" data-calendar-day="${value}" aria-label="${escapeHtml(accessibleName)}" aria-pressed="${selected}"><span>${date.getDate()}</span>${count ? `<span class="presence-count">${count}</span>` : ""}</button>`;
         }).join("");
         const monthLabel = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" }).format(calendarMonth);
-        return `<div class="calendar-section"><button class="btn btn-light calendar-toggle" type="button" data-toggle-calendar aria-controls="payment-calendar" aria-expanded="${!calendarCollapsed}">${calendarCollapsed ? "Mostrar calendário" : "Ocultar calendário"}</button><div id="payment-calendar" ${calendarCollapsed ? "hidden" : ""}><div class="calendar-card"><div class="calendar-header"><button class="calendar-nav" type="button" data-calendar-month="-1" aria-label="Mês anterior">‹</button><strong class="calendar-month">${escapeHtml(monthLabel)}</strong><button class="calendar-nav" type="button" data-calendar-month="1" aria-label="Próximo mês">›</button></div><div class="calendar-grid">${weekdays}${days}</div><div class="calendar-legend"><span class="calendar-legend-dot"></span>Dias com presença registrada</div></div></div></div>`;
+        return `<div class="calendar-section"><div id="payment-calendar"><div class="calendar-card"><div class="calendar-header"><button class="calendar-nav" type="button" data-calendar-month="-1" aria-label="Mês anterior">‹</button><strong class="calendar-month">${escapeHtml(monthLabel)}</strong><button class="calendar-nav" type="button" data-calendar-month="1" aria-label="Próximo mês">›</button></div><div class="calendar-grid">${weekdays}${days}</div><div class="calendar-legend"><span class="calendar-legend-dot"></span>Dias com presença registrada</div></div></div></div>`;
       }
       function todayForDate(date) {
         return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -1475,10 +1473,6 @@
           calendarMonth.setDate(1);
           render();
         }));
-        document.querySelector("[data-toggle-calendar]")?.addEventListener("click", () => {
-          calendarCollapsed = !calendarCollapsed;
-          render();
-        });
         document.querySelectorAll("[data-calendar-day]").forEach((element) => element.addEventListener("click", () => {
           selectPayrollDate(element.dataset.calendarDay);
         }));
