@@ -808,25 +808,20 @@
         });
         const detailRows = [...dayRows.values()]
             .sort((a, b) => a.date.localeCompare(b.date) || employeeName(a.employeeId).localeCompare(employeeName(b.employeeId), "pt-BR"))
-            .map((row) => {
-              const employee = state.employees.find((item) => item.id === row.employeeId);
-              return `<tr><td>${escapeHtml(dateLabel(row.date))}</td><td>${escapeHtml(employeeName(row.employeeId))}</td><td>${employee?.pixKey ? escapeHtml(employee.pixKey) : "—"}</td><td>${escapeHtml(row.shift ? shiftLabel(row.shift) : "—")}</td><td>${escapeHtml(row.allocation ? allocationLabel(row.allocation) : "—")}</td><td>${escapeHtml(money(row.earned))}</td><td>${escapeHtml(money(row.advanced))}</td><td>${escapeHtml(money(row.earned - row.advanced))}</td></tr>`;
-            })
+            .map((row) => `<tr><td>${escapeHtml(dateLabel(row.date))}</td><td>${escapeHtml(employeeName(row.employeeId))}</td><td>${escapeHtml(row.shift ? shiftLabel(row.shift) : "—")}</td><td>${escapeHtml(row.allocation ? allocationLabel(row.allocation) : "—")}</td><td>${escapeHtml(money(row.earned))}</td><td>${escapeHtml(money(row.advanced))}</td><td>${escapeHtml(money(row.earned - row.advanced))}</td></tr>`)
             .join("");
         const summaryRows = period.rows.slice().sort((a, b) => employeeName(a.employeeId).localeCompare(employeeName(b.employeeId), "pt-BR"))
             .map((row) => {
               const payment = state.payments.find((item) => item.employeeId === row.employeeId && item.periodStart === period.start && item.periodEnd === period.end);
-              const shifts = employeeCategorySummary(periodAttendances, row.employeeId, "shift", workShifts);
-              const allocations = employeeCategorySummary(periodAttendances, row.employeeId, "allocation", workAllocations);
               const employee = state.employees.find((item) => item.id === row.employeeId);
-              return `<tr><td>${escapeHtml(employeeName(row.employeeId))}</td><td>${employee?.pixKey ? escapeHtml(employee.pixKey) : "—"}</td><td>${row.days}</td><td>${escapeHtml(shifts)}</td><td>${escapeHtml(allocations)}</td><td>${escapeHtml(money(row.earned))}</td><td>${escapeHtml(money(row.advanced))}</td><td>${escapeHtml(money(row.earned - row.advanced))}</td><td>${payment ? `Pago em ${escapeHtml(dateLabel(payment.paidAt))}` : "Pendente"}</td></tr>`;
+              return `<tr><td>${escapeHtml(employeeName(row.employeeId))}</td><td>${employee?.pixKey ? escapeHtml(employee.pixKey) : "—"}</td><td>${row.days}</td><td>${escapeHtml(money(row.earned))}</td><td>${escapeHtml(money(row.advanced))}</td><td>${escapeHtml(money(row.earned - row.advanced))}</td><td>${payment ? `Pago em ${escapeHtml(dateLabel(payment.paidAt))}` : "Pendente"}</td></tr>`;
             })
             .join("");
         const earned = period.rows.reduce((sum, row) => sum + row.earned, 0);
         const advanced = period.rows.reduce((sum, row) => sum + row.advanced, 0);
         const paid = state.payments.filter((item) => item.periodStart === period.start && item.periodEnd === period.end)
             .reduce((sum, item) => sum + Number(item.amount), 0);
-        const emptyRow = '<tr><td class="empty" colspan="8">Nenhum lançamento encontrado neste período.</td></tr>';
+        const emptyRow = '<tr><td class="empty" colspan="7">Nenhum lançamento encontrado neste período.</td></tr>';
 
         printWindow.document.open();
         printWindow.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Fechamento semanal</title><style>
@@ -842,8 +837,8 @@
             @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
         </style></head><body><h1>Fechamento da equipe</h1><p class="subtitle">Resumo de presenças, adiantamentos e pagamentos da equipe.</p>
         <div class="period">Período: ${escapeHtml(dateLabel(period.start))} a ${escapeHtml(dateLabel(period.end))}</div><div class="rule"></div>
-        <table><thead><tr><th>Data</th><th>Funcionário</th><th>Chave Pix</th><th>Turno</th><th>Alocação</th><th>Diária</th><th>Adiantamentos</th><th>Saldo do dia</th></tr></thead><tbody>${detailRows || emptyRow}</tbody></table>
-        <h2>Resumo por funcionário</h2><table><thead><tr><th>Funcionário</th><th>Chave Pix</th><th>Diárias</th><th>Turnos</th><th>Alocações</th><th>Total em diárias</th><th>Adiantamentos</th><th>A pagar</th><th>Status</th></tr></thead><tbody>${summaryRows || '<tr><td class="empty" colspan="9">Nenhum funcionário com lançamentos neste período.</td></tr>'}</tbody></table>
+        <table><thead><tr><th>Data</th><th>Funcionário</th><th>Turno</th><th>Alocação</th><th>Diária</th><th>Adiantamentos</th><th>Saldo do dia</th></tr></thead><tbody>${detailRows || emptyRow}</tbody></table>
+        <h2>Resumo por funcionário</h2><table><thead><tr><th>Funcionário</th><th>Chave Pix</th><th>Diárias</th><th>Total em diárias</th><th>Adiantamentos</th><th>A pagar</th><th>Status</th></tr></thead><tbody>${summaryRows || '<tr><td class="empty" colspan="7">Nenhum funcionário com lançamentos neste período.</td></tr>'}</tbody></table>
         <div class="totals"><div class="total"><span>Total em diárias</span><strong>${escapeHtml(money(earned))}</strong></div><div class="total"><span>Adiantamentos</span><strong>${escapeHtml(money(advanced))}</strong></div><div class="total"><span>Total líquido</span><strong>${escapeHtml(money(earned - advanced))}</strong></div><div class="total"><span>Pagamentos marcados</span><strong>${escapeHtml(money(paid))}</strong></div></div>
         <div class="footer">Gerado em ${escapeHtml(dateLabel(today()))} · Relatório de controle; confirme transferências no aplicativo do banco.</div>
         <script>window.addEventListener('load',()=>setTimeout(()=>window.print(),200));<\/script></body></html>`);
